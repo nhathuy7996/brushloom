@@ -3,11 +3,11 @@ import 'dart:ui';
 
 import 'package:share_plus/share_plus.dart';
 
-/// `mydraw_20261217_203015.<ext>`
+/// `brushloom_20261217_203015.<ext>`
 String timestampedName(String extension) {
   final now = DateTime.now();
   String two(int v) => v.toString().padLeft(2, '0');
-  return 'mydraw_${now.year}${two(now.month)}${two(now.day)}_'
+  return 'brushloom_${now.year}${two(now.month)}${two(now.day)}_'
       '${two(now.hour)}${two(now.minute)}${two(now.second)}.$extension';
 }
 

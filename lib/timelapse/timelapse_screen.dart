@@ -92,6 +92,10 @@ class _TimelapseScreenState extends State<TimelapseScreen> {
       Uint8List? lastBytes;
       var i = 0;
 
+      // The web recorder timestamps frames by the clock, so it (and preview)
+      // runs in real time; the iPad encoder timestamps by index and runs
+      // as fast as it can.
+      final paced = recorder == null || recorder.realtime;
       await for (final frame in renderer.frames()) {
         if (id != _runId || !mounted) {
           frame.image?.dispose();
@@ -105,18 +109,21 @@ class _TimelapseScreenState extends State<TimelapseScreen> {
           }
           _show(img);
         }
-        // Keep real time: the browser recorder timestamps frames by the clock.
-        final wait = (i * TimelapseRenderer.frameMs).round() - clock.elapsedMilliseconds;
-        if (wait > 0) await Future<void>.delayed(Duration(milliseconds: wait));
+        if (paced) {
+          final wait = (i * TimelapseRenderer.frameMs).round() - clock.elapsedMilliseconds;
+          if (wait > 0) await Future<void>.delayed(Duration(milliseconds: wait));
+        }
         if (id != _runId || !mounted) break;
-        if (recorder != null && lastBytes != null) recorder.addFrame(lastBytes);
+        if (recorder != null && lastBytes != null) await recorder.addFrame(lastBytes);
         i++;
-        setState(() => _progress = total == 0 ? 1 : i / total);
+        if (paced || i % 3 == 0 || i == total) {
+          setState(() => _progress = total == 0 ? 1 : i / total);
+        }
       }
 
       if (recorder != null && id == _runId && mounted) {
         final planned = renderer.videoDuration.inMilliseconds;
-        if (clock.elapsedMilliseconds > planned * 1.25) {
+        if (recorder.realtime && clock.elapsedMilliseconds > planned * 1.25) {
           _note = 'Máy xử lý không kịp nên video có thể dài hơn dự kiến một chút.';
         }
         setState(() => _run = _Run.saving);
@@ -154,7 +161,8 @@ class _TimelapseScreenState extends State<TimelapseScreen> {
     final hiddenCount =
         widget.doc.layers.where((l) => widget.doc.isHiddenInTimelapse(l)).length;
     final busy = _run != _Run.idle;
-    final canExport = VideoRecorder.create() != null;
+    final probe = VideoRecorder.create();
+    final canExport = probe != null;
 
     return Scaffold(
       backgroundColor: const Color(0xFF151517),
@@ -247,7 +255,11 @@ class _TimelapseScreenState extends State<TimelapseScreen> {
                           label: const Text('Xem'),
                         ),
                       Tooltip(
-                        message: canExport ? 'Ghi theo thời gian thực, mất khoảng bằng độ dài video' : VideoRecorder.unsupportedReason,
+                        message: !canExport
+                            ? VideoRecorder.unsupportedReason
+                            : probe.realtime
+                                ? 'Ghi theo thời gian thực, mất khoảng bằng độ dài video'
+                                : 'Mã hoá H.264 MP4 ngay trên iPad, nhanh hơn độ dài video',
                         child: FilledButton.icon(
                           style: FilledButton.styleFrom(backgroundColor: kAccent, foregroundColor: Colors.black),
                           onPressed: busy || current.isEmpty || !canExport ? null : () => _start(export: true),

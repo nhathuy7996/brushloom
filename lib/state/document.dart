@@ -76,6 +76,23 @@ class ColorSampler {
   }
 }
 
+/// A layer read from a file, before it gets an id in a document.
+class LoadedLayer {
+  const LoadedLayer({
+    required this.name,
+    required this.image,
+    this.opacity = 1.0,
+    this.visible = true,
+    this.blendMode = BlendMode.srcOver,
+  });
+
+  final String name;
+  final ui.Image image;
+  final double opacity;
+  final bool visible;
+  final BlendMode blendMode;
+}
+
 class _Snapshot {
   _Snapshot(this.layers, this.activeIndex);
   final List<Layer> layers;
@@ -84,15 +101,19 @@ class _Snapshot {
 
 /// All drawing state: layers, history, tools, colour and the live stroke.
 class DrawingDocument extends ChangeNotifier {
-  DrawingDocument({this.width = 2048, this.height = 1536, this.recordTimelapse = true}) {
+  DrawingDocument({int width = 2048, int height = 1536, this.recordTimelapse = true})
+      : _width = width,
+        _height = height {
     _layers = <Layer>[_createLayer()];
   }
 
   /// False for the hidden document used to replay a time-lapse.
   final bool recordTimelapse;
 
-  final int width;
-  final int height;
+  int _width;
+  int _height;
+  int get width => _width;
+  int get height => _height;
   Size get size => Size(width.toDouble(), height.toDouble());
 
   // ---------------------------------------------------------------- layers
@@ -537,6 +558,67 @@ class DrawingDocument extends ChangeNotifier {
     _events.clear();
     _hiddenInTimelapse.clear();
     notifyListeners();
+  }
+
+  // ================================================================ imports
+
+  /// Adds [image] as a new layer above the active one, scaled down (never up)
+  /// to fit the canvas and centred. The image now belongs to the document.
+  void addImageLayer(ui.Image image, {String name = 'Ảnh'}) {
+    cancelStroke();
+    final scale = math.min(1.0, math.min(width / image.width, height / image.height));
+    final w = image.width * scale;
+    final h = image.height * scale;
+    final dst = Rect.fromLTWH((width - w) / 2, (height - h) / 2, w, h);
+    final baked = _render((c) => c.drawImageRect(
+          image,
+          Rect.fromLTWH(0, 0, image.width.toDouble(), image.height.toDouble()),
+          dst,
+          Paint()..filterQuality = FilterQuality.high,
+        ));
+    _pushUndo();
+    _layers.insert(_active + 1, Layer(id: _nextId++, name: name, image: baked));
+    _active++;
+    _recordOp((d) => d.addImageLayer(image, name: name));
+    _say('Đã thêm ảnh thành lớp mới');
+    notifyListeners();
+  }
+
+  /// Replaces the whole document with layers from a file (bottom first).
+  /// Each image must already be [width] x [height]. Clears history and the
+  /// time-lapse; the time-lapse then starts from this picture.
+  void loadLayers(int width, int height, List<LoadedLayer> layers) {
+    cancelStroke();
+    _width = width;
+    _height = height;
+    _nextId = 1;
+    _layerNumber = 1;
+    _layers = <Layer>[
+      for (final l in layers)
+        Layer(
+          id: _nextId++,
+          name: l.name,
+          image: l.image,
+          opacity: l.opacity,
+          visible: l.visible,
+          blendMode: l.blendMode,
+        ),
+    ];
+    if (_layers.isEmpty) _layers.add(_createLayer());
+    _layerNumber = _layers.length + 1;
+    _active = _layers.length - 1;
+    _undo.clear();
+    _redo.clear();
+    _events.clear();
+    _hiddenInTimelapse.clear();
+    _recordOp((d) => d.loadLayers(width, height, layers));
+    notifyListeners();
+  }
+
+  /// PNG bytes of one layer, full canvas size.
+  Future<Uint8List?> layerPng(int index) async {
+    final data = await _layers[index].image.toByteData(format: ui.ImageByteFormat.png);
+    return data?.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
   }
 
   // ========================================================= time-lapse replay

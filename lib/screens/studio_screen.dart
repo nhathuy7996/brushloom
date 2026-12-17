@@ -1,10 +1,16 @@
 import 'dart:async';
+import 'dart:math' as math;
+import 'dart:ui' as ui;
 
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../models/brush.dart';
+import '../services/clipboard_image.dart';
 import '../services/exporter.dart';
+import '../services/openraster.dart';
 import '../state/document.dart';
 import '../state/view_transform.dart';
 import '../timelapse/timelapse_screen.dart';
@@ -29,6 +35,7 @@ class _StudioScreenState extends State<StudioScreen> {
   final ViewTransform view = ViewTransform();
   _Panel _panel = _Panel.none;
   StreamSubscription<String>? _messages;
+  StreamSubscription<Uint8List>? _pastes;
 
   @override
   void initState() {
@@ -44,11 +51,13 @@ class _StudioScreenState extends State<StudioScreen> {
           width: 360,
         ));
     });
+    _pastes = keyboardPastedImages.listen((bytes) => _addImage(bytes, name: 'Ảnh dán'));
   }
 
   @override
   void dispose() {
     _messages?.cancel();
+    _pastes?.cancel();
     doc.dispose();
     view.dispose();
     super.dispose();
@@ -102,6 +111,122 @@ class _StudioScreenState extends State<StudioScreen> {
     }
   }
 
+  void _snack(String m) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
+  }
+
+  Future<T?> _busy<T>(Future<T> Function() work) async {
+    if (_exporting) return null;
+    setState(() => _exporting = true);
+    try {
+      return await work();
+    } finally {
+      if (mounted) setState(() => _exporting = false);
+    }
+  }
+
+  /// Decodes an image file and adds it as a new layer (big photos are
+  /// decoded at most 4096 px on the long side).
+  Future<void> _addImage(Uint8List bytes, {required String name}) async {
+    try {
+      final buffer = await ui.ImmutableBuffer.fromUint8List(bytes);
+      final codec = await ui.instantiateImageCodecWithSize(buffer, getTargetSize: (w, h) {
+        final s = math.min(1.0, kMaxCanvasEdge / math.max(w, h));
+        return ui.TargetImageSize(width: (w * s).round(), height: (h * s).round());
+      });
+      final frame = await codec.getNextFrame();
+      codec.dispose();
+      doc.addImageLayer(frame.image, name: name);
+    } catch (e) {
+      _snack('Không đọc được ảnh: $e');
+    }
+  }
+
+  Future<void> _paste() async {
+    final bytes = await readClipboardImage();
+    if (bytes == null) {
+      _snack(kIsWeb
+          ? 'Không đọc được clipboard. Trên web hãy bấm ⌘V / Ctrl+V khi đang ở canvas.'
+          : 'Clipboard không có ảnh');
+      return;
+    }
+    await _addImage(bytes, name: 'Ảnh dán');
+  }
+
+  Future<void> _importPhoto() async {
+    try {
+      final file = await FilePicker.pickFile(type: FileType.image);
+      if (file == null) return;
+      await _addImage(await file.readAsBytes(), name: _baseName(file.name));
+    } catch (e) {
+      _snack('Không mở được ảnh: $e');
+    }
+  }
+
+  /// Files app: .ora opens as a layered document, other images become a layer.
+  Future<void> _openFile() async {
+    try {
+      final file = await FilePicker.pickFile();
+      if (file == null) return;
+      final bytes = await file.readAsBytes();
+      if (file.name.toLowerCase().endsWith('.ora') || isOpenRaster(bytes)) {
+        await _openOra(bytes, file.name);
+      } else {
+        await _addImage(bytes, name: _baseName(file.name));
+      }
+    } catch (e) {
+      _snack('Không mở được file: $e');
+    }
+  }
+
+  Future<void> _openOra(Uint8List bytes, String name) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('Mở "$name"?'),
+        content: const Text('Canvas hiện tại, lịch sử và time-lapse sẽ được thay bằng các lớp trong file.'),
+        actions: <Widget>[
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Huỷ')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Mở')),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    await _busy(() async {
+      try {
+        final ora = await readOpenRaster(bytes);
+        doc.loadLayers(ora.width, ora.height, ora.layers);
+        view.fit(doc.size);
+        _snack('Đã mở ${ora.layers.length} lớp (${ora.width}×${ora.height})');
+      } catch (e) {
+        _snack('Không mở được file .ora: $e');
+      }
+    });
+  }
+
+  Future<void> _saveOra() async {
+    await _busy(() async {
+      try {
+        final merged = await doc.exportPng(transparent: true);
+        if (merged == null) return;
+        final bytes = await writeOpenRaster(doc, merged: merged);
+        if (!mounted) return;
+        final size = MediaQuery.sizeOf(context);
+        await shareFile(bytes,
+            mimeType: 'image/openraster', extension: 'ora', origin: Rect.fromLTWH(0, 0, size.width / 3, 60));
+      } catch (e) {
+        _snack('Không lưu được file .ora: $e');
+      }
+    });
+  }
+
+  static String _baseName(String file) {
+    final dot = file.lastIndexOf('.');
+    final base = dot > 0 ? file.substring(0, dot) : file;
+    return base.isEmpty ? 'Ảnh' : base;
+  }
+
   void _openTimelapse() {
     doc.cancelStroke();
     setState(() => _panel = _Panel.none);
@@ -120,6 +245,9 @@ class _StudioScreenState extends State<StudioScreen> {
         const SingleActivator(LogicalKeyboardKey.keyZ, control: true, shift: true): doc.redo,
         const SingleActivator(LogicalKeyboardKey.keyZ, meta: true, shift: true): doc.redo,
         const SingleActivator(LogicalKeyboardKey.keyY, control: true): doc.redo,
+        // The web gets ⌘V as a page paste event (see keyboardPastedImages).
+        if (!kIsWeb) const SingleActivator(LogicalKeyboardKey.keyV, meta: true): _paste,
+        if (!kIsWeb) const SingleActivator(LogicalKeyboardKey.keyV, control: true): _paste,
         const SingleActivator(LogicalKeyboardKey.keyB): () => doc.setTool(Tool.brush),
         const SingleActivator(LogicalKeyboardKey.keyE): () => doc.setTool(Tool.eraser),
         const SingleActivator(LogicalKeyboardKey.keyG): () => doc.setTool(Tool.fill),
@@ -197,9 +325,26 @@ class _StudioScreenState extends State<StudioScreen> {
                           _export(transparent: true);
                         case 'timelapse':
                           _openTimelapse();
+                        case 'paste':
+                          _paste();
+                        case 'photo':
+                          _importPhoto();
+                        case 'open':
+                          _openFile();
+                        case 'ora':
+                          _saveOra();
                       }
                     },
                     itemBuilder: (context) => const <PopupMenuEntry<String>>[
+                      PopupMenuItem<String>(
+                          value: 'paste', child: ListTile(leading: Icon(Icons.content_paste), title: Text('Dán ảnh từ clipboard'))),
+                      PopupMenuItem<String>(
+                          value: 'photo', child: ListTile(leading: Icon(Icons.photo_library_outlined), title: Text('Nhập ảnh từ thư viện'))),
+                      PopupMenuItem<String>(
+                          value: 'open', child: ListTile(leading: Icon(Icons.folder_open), title: Text('Mở file (.ora nhiều lớp / ảnh)'))),
+                      PopupMenuItem<String>(
+                          value: 'ora', child: ListTile(leading: Icon(Icons.layers_outlined), title: Text('Lưu file nhiều lớp (.ora)'))),
+                      PopupMenuDivider(),
                       PopupMenuItem<String>(value: 'png', child: Text('Xuất PNG')),
                       PopupMenuItem<String>(value: 'png-alpha', child: Text('Xuất PNG (nền trong suốt)')),
                       PopupMenuItem<String>(value: 'timelapse', child: Text('Time-lapse (xem / xuất video)')),

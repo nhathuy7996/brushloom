@@ -18,6 +18,9 @@ App vẽ trên iPad, viết bằng Flutter, lấy cảm hứng từ Procreate. P
 | Hoà trộn lớp | Panel Lớp → "Hoà trộn": Multiply, Screen, Overlay, Soft/Hard Light, Add, Color, Luminosity… (17 chế độ) |
 | Hút màu | **Giữ yên một ngón tay** ~0,5s trên canvas, hoặc bấm nút 💉 ở thanh bên rồi chạm/kéo. Vòng tròn: nửa trên là màu dưới ngón tay, nửa dưới là màu hiện tại |
 | Xuất PNG | Menu ☰ → "Xuất PNG" (nền trắng) hoặc "Xuất PNG (nền trong suốt)". Trên app iPad mở bảng chia sẻ (Lưu hình ảnh); trên web thì tải file xuống (vào app Tệp) |
+| Time-lapse | Menu ☰ → "Time-lapse": xem lại từng nét, chế độ 30 giây hoặc đầy đủ. Lớp bật "Ẩn khỏi time-lapse" không xuất hiện trong video. **Xuất video**: iPad mã hoá H.264 MP4 bằng AVAssetWriter (nhanh hơn độ dài video); web ghi bằng MediaRecorder theo thời gian thực |
+| Dán / nhập ảnh | Menu ☰ → "Dán ảnh từ clipboard" (hoặc ⌘V với bàn phím), "Nhập ảnh từ thư viện", "Mở file…". Ảnh thành một lớp mới, thu nhỏ cho vừa canvas và đặt giữa; hoàn tác được |
+| File nhiều lớp (.ora) | Menu ☰ → "Mở file (.ora nhiều lớp / ảnh)" và "Lưu file nhiều lớp (.ora)". OpenRaster giữ tên, thứ tự, vị trí, độ mờ, ẩn/hiện, chế độ hoà trộn của từng lớp; Krita / GIMP / MyPaint cũng mở được |
 | Apple Pencil | Nhận lực nhấn. Lần đầu dùng Pencil thì ngón tay tự chuyển sang chỉ làm cử chỉ (chống chạm lòng bàn tay); bật lại được trong panel bút |
 
 Chạm vào công cụ đang chọn lần nữa để mở cài đặt của nó (giống Procreate).
@@ -64,6 +67,18 @@ Thử trên Windows bằng chuột (chuột trái vẽ, con lăn zoom, Ctrl+Z / 
 flutter create --platforms=windows .
 flutter run -d windows
 ```
+
+## Đưa art từ Bone Anim sang Brushloom
+
+```bash
+# 1. Bone Anim: export {include:["project"]} → giải nén lấy <tên>.boneanim.json
+# 2. Chuyển thành file nhiều lớp
+python tool/boneanim_to_ora.py capybarra.boneanim.json capybarra.ora --preview preview.png
+```
+
+Mỗi slot thành một lớp, đặt đúng vị trí tư thế setup, theo thứ tự vẽ. Skin `default` và các skin
+đang bật trong editor thì hiện; ảnh của các skin khác thành lớp **ẩn** tên `slot [skin]`, nằm ngay
+trên slot của nó. Mặc định dựng ở độ phân giải gốc của art (tối đa 3×). Cần Pillow.
 
 ## Cấu trúc
 

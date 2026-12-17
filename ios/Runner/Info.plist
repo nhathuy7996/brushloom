@@ -53,6 +53,10 @@
 	<string>LaunchScreen</string>
 	<key>UIMainStoryboardFile</key>
 	<string>Main</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Brushloom mở ảnh bạn chọn để thêm thành một lớp mới.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Brushloom lưu tranh và video time-lapse vào thư viện ảnh khi bạn chọn Lưu.</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>UIRequiresFullScreen</key>

@@ -82,7 +82,10 @@ class _WebVideoRecorder implements VideoRecorder {
   }
 
   @override
-  void addFrame(Uint8List rgba) {
+  bool get realtime => true;
+
+  @override
+  Future<void> addFrame(Uint8List rgba) async {
     final ctx = _ctx;
     if (ctx == null) return;
     final clamped = Uint8ClampedList.view(rgba.buffer, rgba.offsetInBytes, _width * _height * 4);
