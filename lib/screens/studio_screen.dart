@@ -208,7 +208,7 @@ class _StudioScreenState extends State<StudioScreen> {
                       PopupMenuItem<String>(value: 'fit', child: Text('Vừa màn hình')),
                     ],
                   ),
-                  const Text('MyDraw', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
+                  const Text('Brushloom', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
                   IconButton(
                     tooltip: 'Vừa màn hình',
                     icon: const Icon(Icons.fit_screen),

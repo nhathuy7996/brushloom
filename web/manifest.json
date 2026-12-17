@@ -1,11 +1,11 @@
 {
-    "name": "MyDraw",
-    "short_name": "MyDraw",
+    "name": "Brushloom",
+    "short_name": "Brushloom",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#2b2b2e",
     "theme_color": "#151517",
-    "description": "A new Flutter project.",
+    "description": "Brushloom - vẽ và time-lapse trên iPad",
     "orientation": "any",
     "prefer_related_applications": false,
     "icons": [
