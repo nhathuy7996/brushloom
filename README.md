@@ -1,0 +1,92 @@
+# MyDraw
+
+App vẽ trên iPad, viết bằng Flutter, lấy cảm hứng từ Procreate. Package ngoài duy nhất là `share_plus`, dùng để xuất ảnh.
+
+## Tính năng
+
+| Tính năng | Cách dùng |
+|---|---|
+| Canvas 2048×1536 | Hai ngón: chụm để zoom, xoay, kéo để di chuyển. Xoay tự hít vào 0/90/180/270°. Nút ⛶ để vừa màn hình |
+| Lớp (layer) | Thêm, chọn, ẩn/hiện, độ mờ, nhân bản, gộp xuống, xoá nội dung, xoá lớp, kéo tay nắm ≡ để đổi thứ tự |
+| Loại bút | Bút mực (theo lực nhấn), bút chì (có hạt), bút dạ, phun sơn, thư pháp (ngòi dẹt 45°) |
+| Nét bút | Thanh bên trái: kích thước 1–200px, độ mờ |
+| Tẩy | Dùng được mọi kiểu đầu bút, có kích thước/độ mờ riêng |
+| Đổ màu | Chạm vào vùng kín. Vùng được tính theo mọi lớp đang hiện, màu đổ vào lớp đang chọn. Chỉnh ngưỡng màu trong panel |
+| Màu | Bảng HSV, bảng màu có sẵn, màu dùng gần đây |
+| Hoàn tác / làm lại | Chạm **2 ngón** = hoàn tác, chạm **3 ngón** = làm lại (40 bước). Có cả nút ở thanh bên |
+| Ổn định nét (StreamLine) | 0–100% trong panel bút |
+| Hoà trộn lớp | Panel Lớp → "Hoà trộn": Multiply, Screen, Overlay, Soft/Hard Light, Add, Color, Luminosity… (17 chế độ) |
+| Hút màu | **Giữ yên một ngón tay** ~0,5s trên canvas, hoặc bấm nút 💉 ở thanh bên rồi chạm/kéo. Vòng tròn: nửa trên là màu dưới ngón tay, nửa dưới là màu hiện tại |
+| Xuất PNG | Menu ☰ → "Xuất PNG" (nền trắng) hoặc "Xuất PNG (nền trong suốt)". Trên app iPad mở bảng chia sẻ (Lưu hình ảnh); trên web thì tải file xuống (vào app Tệp) |
+| Apple Pencil | Nhận lực nhấn. Lần đầu dùng Pencil thì ngón tay tự chuyển sang chỉ làm cử chỉ (chống chạm lòng bàn tay); bật lại được trong panel bút |
+
+Chạm vào công cụ đang chọn lần nữa để mở cài đặt của nó (giống Procreate).
+
+## Thử trên iPad qua web (không cần Mac)
+
+Máy tính và iPad phải cùng một mạng Wi-Fi.
+
+```bash
+flutter build web --release --no-web-resources-cdn
+python tool/serve_web.py          # in ra địa chỉ, ví dụ http://192.168.1.8:8080
+```
+
+Mở địa chỉ đó trong Safari trên iPad. Bấm Chia sẻ → "Thêm vào MH chính" để chạy toàn màn hình.
+Sau khi sửa code: build lại rồi tải lại trang (server không cần khởi động lại).
+
+Nếu iPad không vào được: cho phép Python qua Windows Firewall (mạng Private), hoặc chạy PowerShell
+quyền Admin:
+
+```powershell
+New-NetFirewallRule -DisplayName "MyDraw web 8080" -Direction Inbound -Protocol TCP -LocalPort 8080 -Action Allow -Profile Private
+```
+
+## Chạy app iOS thật
+
+Cần Flutter ≥ 3.27 (máy này đã cài Flutter 3.50.3 tại `D:\flutter`). Để build cho iPad thì cần máy Mac có Xcode.
+
+```bash
+cd mydraw
+flutter test
+flutter run -d <id-ipad>
+```
+
+Nên thêm vào `ios/Runner/Info.plist` để app chạy toàn màn hình trên iPad:
+
+```xml
+<key>UIRequiresFullScreen</key>
+<true/>
+```
+
+Thử trên Windows bằng chuột (chuột trái vẽ, con lăn zoom, Ctrl+Z / Ctrl+Y, phím B/E/G để đổi công cụ):
+
+```bash
+flutter create --platforms=windows .
+flutter run -d windows
+```
+
+## Cấu trúc
+
+```
+lib/
+  main.dart
+  screens/studio_screen.dart    thanh trên, bố cục, panel
+  widgets/drawing_canvas.dart   xử lý chạm/Pencil/cử chỉ + vẽ canvas
+  widgets/*_panel.dart, side_bar.dart
+  state/document.dart           layer, lịch sử undo/redo, công cụ, nét đang vẽ
+  state/view_transform.dart     zoom/xoay/di chuyển canvas
+  engine/stroke_renderer.dart   cách vẽ từng loại bút
+  engine/stabilizer.dart        ổn định nét
+  engine/flood_fill.dart        đổ màu (chạy trên isolate riêng)
+  services/exporter.dart        xuất PNG qua share_plus
+tool/serve_web.py               server web cho mạng LAN
+```
+
+Mỗi layer là một `ui.Image`. Khi nhấc bút, nét được "nướng" vào ảnh của layer. Layer là bất biến
+nên mỗi bước undo chỉ giữ ảnh của layer đã thay đổi.
+
+## Có thể làm tiếp
+
+- Smudge, vùng chọn, biến đổi (transform)
+- Lưu/mở file dự án nhiều lớp
+- Vẽ nét theo từng đoạn để nét rất dài vẫn mượt

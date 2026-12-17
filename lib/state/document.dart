@@ -1,0 +1,653 @@
+import 'dart:async';
+import 'dart:math' as math;
+import 'dart:ui' as ui;
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+
+import '../engine/flood_fill.dart';
+import '../engine/stabilizer.dart';
+import '../engine/stroke_renderer.dart';
+import '../models/brush.dart';
+import '../models/stroke.dart';
+import '../timelapse/timelapse_events.dart';
+
+/// A raster layer. Immutable: every edit makes a new [Layer] with a new image,
+/// so undo history can share unchanged layers for free.
+class Layer {
+  const Layer({
+    required this.id,
+    required this.name,
+    required this.image,
+    this.opacity = 1.0,
+    this.visible = true,
+    this.blendMode = BlendMode.srcOver,
+  });
+
+  final int id;
+  final String name;
+  final ui.Image image;
+  final double opacity;
+  final bool visible;
+  final BlendMode blendMode;
+
+  /// Paint used to composite this layer onto what is below it.
+  Paint compositePaint([FilterQuality quality = FilterQuality.none]) => Paint()
+    ..color = Color.fromRGBO(0, 0, 0, opacity)
+    ..blendMode = blendMode
+    ..filterQuality = quality;
+
+  Layer copyWith({
+    int? id,
+    String? name,
+    ui.Image? image,
+    double? opacity,
+    bool? visible,
+    BlendMode? blendMode,
+  }) {
+    return Layer(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      image: image ?? this.image,
+      opacity: opacity ?? this.opacity,
+      visible: visible ?? this.visible,
+      blendMode: blendMode ?? this.blendMode,
+    );
+  }
+}
+
+/// Snapshot of the flattened picture for the eyedropper: sampling is a plain
+/// array lookup, so it can follow the finger without any async work.
+class ColorSampler {
+  ColorSampler(this._rgba, this.width, this.height);
+
+  final Uint8List _rgba;
+  final int width;
+  final int height;
+
+  Color? colorAt(Offset canvasPoint) {
+    final x = canvasPoint.dx.floor();
+    final y = canvasPoint.dy.floor();
+    if (x < 0 || y < 0 || x >= width || y >= height) return null;
+    final o = (y * width + x) * 4;
+    // The sampled picture sits on opaque white paper, so alpha is always 255
+    // and premultiplied RGB equals straight RGB.
+    return Color.fromARGB(255, _rgba[o], _rgba[o + 1], _rgba[o + 2]);
+  }
+}
+
+class _Snapshot {
+  _Snapshot(this.layers, this.activeIndex);
+  final List<Layer> layers;
+  final int activeIndex;
+}
+
+/// All drawing state: layers, history, tools, colour and the live stroke.
+class DrawingDocument extends ChangeNotifier {
+  DrawingDocument({this.width = 2048, this.height = 1536, this.recordTimelapse = true}) {
+    _layers = <Layer>[_createLayer()];
+  }
+
+  /// False for the hidden document used to replay a time-lapse.
+  final bool recordTimelapse;
+
+  final int width;
+  final int height;
+  Size get size => Size(width.toDouble(), height.toDouble());
+
+  // ---------------------------------------------------------------- layers
+  late List<Layer> _layers;
+  int _active = 0;
+  int _nextId = 1;
+  int _layerNumber = 1;
+
+  List<Layer> get layers => List<Layer>.unmodifiable(_layers);
+  int get activeIndex => _active;
+  Layer get activeLayer => _layers[_active];
+
+  // --------------------------------------------------------------- history
+  static const int maxHistory = 40;
+  final List<_Snapshot> _undo = <_Snapshot>[];
+  final List<_Snapshot> _redo = <_Snapshot>[];
+  bool get canUndo => _undo.isNotEmpty;
+  bool get canRedo => _redo.isNotEmpty;
+
+  // ----------------------------------------------------------------- tools
+  Tool _tool = Tool.brush;
+  Tool get tool => _tool;
+  final ToolSettings _brush = ToolSettings(brush: BrushType.pen, size: 10, opacity: 1);
+  final ToolSettings _eraser = ToolSettings(brush: BrushType.pen, size: 40, opacity: 1);
+
+  /// Settings of the brush or eraser (fill uses the brush settings for display).
+  ToolSettings get settings => _tool == Tool.eraser ? _eraser : _brush;
+
+  Color _color = const Color(0xFF222222);
+  Color get color => _color;
+  final List<Color> _recent = <Color>[];
+  List<Color> get recentColors => List<Color>.unmodifiable(_recent);
+
+  double _stabilization = 0.35;
+  double get stabilization => _stabilization;
+  double _fillTolerance = 0.25;
+  double get fillTolerance => _fillTolerance;
+
+  bool _fingerDrawing = true;
+  bool get fingerDrawing => _fingerDrawing;
+  bool _stylusSeen = false;
+
+  bool _fillBusy = false;
+  bool get fillBusy => _fillBusy;
+
+  // ----------------------------------------------------------- live stroke
+  Stroke? _stroke;
+  Stabilizer? _stabilizer;
+  Stroke? get currentStroke => _stroke;
+
+  /// Ticks on every stroke point so the canvas repaints without rebuilding UI.
+  final ValueNotifier<int> _strokeTick = ValueNotifier<int>(0);
+  Listenable get strokeRepaint => _strokeTick;
+
+  final StreamController<String> _messages = StreamController<String>.broadcast();
+
+  /// Short messages for the UI to show (snackbars).
+  Stream<String> get messages => _messages.stream;
+
+  final math.Random _random = math.Random();
+
+  // ------------------------------------------------------------- time-lapse
+  final List<TimelapseEvent> _events = <TimelapseEvent>[];
+  final Set<int> _hiddenInTimelapse = <int>{};
+  final Stopwatch _strokeClock = Stopwatch();
+  List<int> _strokeTimes = <int>[];
+
+  List<TimelapseEvent> get timelapseEvents => List<TimelapseEvent>.unmodifiable(_events);
+
+  /// Ids of layers that never appear in the time-lapse video.
+  Set<int> get timelapseHiddenLayerIds => Set<int>.unmodifiable(_hiddenInTimelapse);
+
+  bool isHiddenInTimelapse(Layer layer) => _hiddenInTimelapse.contains(layer.id);
+
+  /// Not an undo step: it only decides what the video shows.
+  void setHiddenInTimelapse(int index, bool hidden) {
+    final id = _layers[index].id;
+    hidden ? _hiddenInTimelapse.add(id) : _hiddenInTimelapse.remove(id);
+    notifyListeners();
+  }
+
+  void _record(TimelapseEvent e) {
+    if (recordTimelapse) _events.add(e);
+  }
+
+  void _recordOp(void Function(DrawingDocument d) apply) => _record(LayerOpEvent(apply));
+
+  @override
+  void dispose() {
+    _strokeTick.dispose();
+    _messages.close();
+    super.dispose();
+  }
+
+  // ================================================================ helpers
+
+  ui.Image _render(void Function(Canvas canvas) draw) {
+    final recorder = ui.PictureRecorder();
+    final canvas = Canvas(recorder);
+    draw(canvas);
+    final picture = recorder.endRecording();
+    final image = picture.toImageSync(width, height);
+    picture.dispose();
+    return image;
+  }
+
+  ui.Image _blankImage() => _render((_) {});
+
+  /// Draws all visible layers with their opacity and blend mode, optionally on
+  /// white paper. Used by fill, eyedropper and export so they match the screen.
+  void _drawComposite(Canvas c, {required bool paper}) {
+    if (paper) c.drawRect(Offset.zero & size, Paint()..color = Colors.white);
+    for (final l in _layers) {
+      if (!l.visible) continue;
+      c.drawImage(l.image, Offset.zero, l.compositePaint());
+    }
+  }
+
+  Future<Uint8List?> _compositeRgba() async {
+    final composite = _render((c) => _drawComposite(c, paper: true));
+    final data = await composite.toByteData(format: ui.ImageByteFormat.rawRgba);
+    composite.dispose();
+    return data?.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
+  }
+
+  /// Flattened picture as PNG bytes.
+  Future<Uint8List?> exportPng({bool transparent = false}) async {
+    cancelStroke();
+    final image = _render((c) => _drawComposite(c, paper: !transparent));
+    final data = await image.toByteData(format: ui.ImageByteFormat.png);
+    image.dispose();
+    return data?.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
+  }
+
+  /// Reads the flattened picture once for the eyedropper.
+  Future<ColorSampler?> createColorSampler() async {
+    final rgba = await _compositeRgba();
+    return rgba == null ? null : ColorSampler(rgba, width, height);
+  }
+
+  Layer _createLayer({String? name}) {
+    return Layer(id: _nextId++, name: name ?? 'Lớp ${_layerNumber++}', image: _blankImage());
+  }
+
+  void _say(String message) {
+    if (!_messages.isClosed) _messages.add(message);
+  }
+
+  void _pushUndo() {
+    _undo.add(_Snapshot(List<Layer>.of(_layers), _active));
+    if (_undo.length > maxHistory) _undo.removeAt(0);
+    _redo.clear();
+  }
+
+  void _restore(_Snapshot s) {
+    _layers = List<Layer>.of(s.layers);
+    _active = s.activeIndex.clamp(0, _layers.length - 1);
+  }
+
+  void _tick() => _strokeTick.value++;
+
+  void _addRecent(Color c) {
+    _recent.remove(c);
+    _recent.insert(0, c);
+    if (_recent.length > 12) _recent.removeLast();
+  }
+
+  // ================================================================ history
+
+  void undo() {
+    cancelStroke();
+    if (_undo.isEmpty) return;
+    _record(const UndoEvent());
+    _redo.add(_Snapshot(List<Layer>.of(_layers), _active));
+    _restore(_undo.removeLast());
+    _say('Hoàn tác');
+    notifyListeners();
+  }
+
+  void redo() {
+    cancelStroke();
+    if (_redo.isEmpty) return;
+    _record(const RedoEvent());
+    _undo.add(_Snapshot(List<Layer>.of(_layers), _active));
+    _restore(_redo.removeLast());
+    _say('Làm lại');
+    notifyListeners();
+  }
+
+  // ================================================================ strokes
+
+  void beginStroke(StrokePoint p) {
+    if (_tool == Tool.fill) return;
+    if (!activeLayer.visible) {
+      _say('Lớp đang bị ẩn — bật hiển thị để vẽ');
+      return;
+    }
+    final s = settings;
+    _stabilizer = Stabilizer(_stabilization);
+    _stroke = Stroke(
+      brush: s.brush,
+      color: _color,
+      size: s.size,
+      opacity: s.opacity,
+      erase: _tool == Tool.eraser,
+      seed: _random.nextInt(1 << 31),
+    )..add(_stabilizer!.start(p));
+    _strokeClock
+      ..reset()
+      ..start();
+    _strokeTimes = <int>[0];
+    _tick();
+  }
+
+  void extendStroke(StrokePoint p) {
+    final stroke = _stroke;
+    final stab = _stabilizer;
+    if (stroke == null || stab == null) return;
+    final q = stab.add(p);
+    if ((q.position - stroke.points.last.position).distance < 0.35) return;
+    stroke.add(q);
+    _strokeTimes.add(_strokeClock.elapsedMilliseconds);
+    _tick();
+  }
+
+  void endStroke() {
+    final stroke = _stroke;
+    if (stroke == null) return;
+    final end = _strokeClock.elapsedMilliseconds;
+    for (final p in _stabilizer?.finish() ?? const <StrokePoint>[]) {
+      stroke.add(p);
+      _strokeTimes.add(end);
+    }
+    _strokeClock.stop();
+    _record(StrokeEvent(layerIndex: _active, layerId: activeLayer.id, stroke: stroke, timesMs: List<int>.unmodifiable(_strokeTimes)));
+    _commitStroke(stroke);
+    if (!stroke.erase) _addRecent(stroke.color);
+    _stroke = null;
+    _stabilizer = null;
+    _tick();
+    notifyListeners();
+  }
+
+  void _commitStroke(Stroke stroke) {
+    final layer = activeLayer;
+    final baked = _render((c) {
+      c.drawImage(layer.image, Offset.zero, Paint());
+      StrokeRenderer.draw(c, stroke);
+    });
+    _pushUndo();
+    _layers[_active] = layer.copyWith(image: baked);
+  }
+
+  void cancelStroke() {
+    if (_stroke == null) return;
+    _stroke = null;
+    _stabilizer = null;
+    _tick();
+  }
+
+  // =================================================================== fill
+
+  Future<void> fillAt(Offset p) async {
+    if (_fillBusy) return;
+    final x = p.dx.floor();
+    final y = p.dy.floor();
+    if (x < 0 || y < 0 || x >= width || y >= height) return;
+    if (!activeLayer.visible) {
+      _say('Lớp đang bị ẩn — bật hiển thị để đổ màu');
+      return;
+    }
+    _fillBusy = true;
+    notifyListeners();
+    try {
+      final fillColor = _color.withValues(alpha: 1.0);
+      final tolerance = _fillTolerance;
+      if (await _applyFill(p, fillColor, tolerance)) {
+        _record(FillEvent(layerIndex: _active, layerId: activeLayer.id, point: p, color: fillColor, tolerance: tolerance));
+        _addRecent(fillColor);
+      }
+    } finally {
+      _fillBusy = false;
+      notifyListeners();
+    }
+  }
+
+  /// Flood-fills into the active layer. Returns false if nothing was filled.
+  Future<bool> _applyFill(Offset p, Color fillColor, double tolerance) async {
+    final x = p.dx.floor();
+    final y = p.dy.floor();
+    // The region is found on everything that is visible (like Procreate's
+    // reference behaviour), but the colour goes into the active layer.
+    final rgba = await _compositeRgba();
+    if (rgba == null) return false;
+    final pixels = await compute(
+      floodFill,
+      FillRequest(
+        pixels: rgba,
+        width: width,
+        height: height,
+        x: x,
+        y: y,
+        tolerance: (tolerance * 255).round(),
+        color: fillColor.toARGB32(),
+      ),
+    );
+    if (pixels == null) return false;
+    final fillImage = await imageFromRgba(pixels, width, height);
+    final target = activeLayer;
+    final merged = _render((c) {
+      c.drawImage(target.image, Offset.zero, Paint());
+      c.drawImage(fillImage, Offset.zero, Paint());
+    });
+    fillImage.dispose();
+    cancelStroke();
+    _pushUndo();
+    _layers[_active] = target.copyWith(image: merged);
+    return true;
+  }
+
+  // ================================================================= layers
+
+  void selectLayer(int index) {
+    if (index < 0 || index >= _layers.length || index == _active) return;
+    cancelStroke();
+    _active = index;
+    _recordOp((d) => d.selectLayer(index));
+    notifyListeners();
+  }
+
+  void addLayer() {
+    cancelStroke();
+    _pushUndo();
+    _layers.insert(_active + 1, _createLayer());
+    _active++;
+    _recordOp((d) => d.addLayer());
+    notifyListeners();
+  }
+
+  void duplicateLayer(int index) {
+    cancelStroke();
+    _pushUndo();
+    final src = _layers[index];
+    _layers.insert(index + 1, src.copyWith(id: _nextId++, name: '${src.name} (bản sao)'));
+    _active = index + 1;
+    _recordOp((d) => d.duplicateLayer(index));
+    notifyListeners();
+  }
+
+  void deleteLayer(int index) {
+    cancelStroke();
+    _pushUndo();
+    _recordOp((d) => d.deleteLayer(index));
+    if (_layers.length == 1) {
+      _layers[index] = _layers[index].copyWith(image: _blankImage());
+      notifyListeners();
+      return;
+    }
+    _layers.removeAt(index);
+    if (_active > index || _active >= _layers.length) _active--;
+    _active = _active.clamp(0, _layers.length - 1);
+    notifyListeners();
+  }
+
+  void clearLayer(int index) {
+    cancelStroke();
+    _pushUndo();
+    _layers[index] = _layers[index].copyWith(image: _blankImage());
+    _recordOp((d) => d.clearLayer(index));
+    notifyListeners();
+  }
+
+  void mergeDown(int index) {
+    if (index <= 0 || index >= _layers.length) return;
+    cancelStroke();
+    _pushUndo();
+    final upper = _layers[index];
+    final lower = _layers[index - 1];
+    // The lower layer's own blend mode is kept; its opacity is baked in.
+    final merged = _render((c) {
+      if (lower.visible) {
+        c.drawImage(lower.image, Offset.zero, Paint()..color = Color.fromRGBO(0, 0, 0, lower.opacity));
+      }
+      if (upper.visible) c.drawImage(upper.image, Offset.zero, upper.compositePaint());
+    });
+    _layers[index - 1] = lower.copyWith(image: merged, opacity: 1.0, visible: true);
+    _layers.removeAt(index);
+    _active = index - 1;
+    _recordOp((d) => d.mergeDown(index));
+    notifyListeners();
+  }
+
+  /// Moves a layer in the stack (index 0 = bottom).
+  void moveLayer(int from, int to) {
+    if (from == to || from < 0 || to < 0 || from >= _layers.length || to >= _layers.length) {
+      return;
+    }
+    cancelStroke();
+    _pushUndo();
+    final activeId = activeLayer.id;
+    final layer = _layers.removeAt(from);
+    _layers.insert(to, layer);
+    _active = _layers.indexWhere((l) => l.id == activeId);
+    _recordOp((d) => d.moveLayer(from, to));
+    notifyListeners();
+  }
+
+  void toggleVisibility(int index) {
+    _layers[index] = _layers[index].copyWith(visible: !_layers[index].visible);
+    _recordOp((d) => d.toggleVisibility(index));
+    notifyListeners();
+  }
+
+  /// Call once when an opacity slider drag starts, so the drag is one undo step.
+  void beginLayerOpacityChange() {
+    _pushUndo();
+    _recordOp((d) => d.beginLayerOpacityChange());
+  }
+
+  void setLayerOpacity(int index, double opacity) {
+    _layers[index] = _layers[index].copyWith(opacity: opacity.clamp(0.0, 1.0).toDouble());
+    _recordOp((d) => d.setLayerOpacity(index, opacity));
+    notifyListeners();
+  }
+
+  void setLayerBlendMode(int index, BlendMode mode) {
+    if (_layers[index].blendMode == mode) return;
+    _pushUndo();
+    _layers[index] = _layers[index].copyWith(blendMode: mode);
+    _recordOp((d) => d.setLayerBlendMode(index, mode));
+    notifyListeners();
+  }
+
+  void newCanvas() {
+    cancelStroke();
+    _nextId = 1;
+    _layerNumber = 1;
+    _layers = <Layer>[_createLayer()];
+    _active = 0;
+    _undo.clear();
+    _redo.clear();
+    _events.clear();
+    _hiddenInTimelapse.clear();
+    notifyListeners();
+  }
+
+  // ========================================================= time-lapse replay
+
+  /// Makes [index] the active layer without recording (replay only).
+  void replaySelect(int index) => _active = index.clamp(0, _layers.length - 1);
+
+  void replayStroke(StrokeEvent e) {
+    replaySelect(e.layerIndex);
+    _commitStroke(e.stroke);
+  }
+
+  Future<void> replayFill(FillEvent e) async {
+    replaySelect(e.layerIndex);
+    await _applyFill(e.point, e.color, e.tolerance);
+  }
+
+  /// One video frame: visible layers except [hiddenIds], on white paper,
+  /// scaled to [outWidth] x [outHeight]. [partial] is drawn into the active
+  /// layer (a stroke that is still being drawn in the video).
+  ui.Image renderVideoFrame({
+    required int outWidth,
+    required int outHeight,
+    required Set<int> hiddenIds,
+    Stroke? partial,
+  }) {
+    final recorder = ui.PictureRecorder();
+    final c = Canvas(recorder);
+    c.scale(outWidth / width, outHeight / height);
+    final rect = Offset.zero & size;
+    c.drawRect(rect, Paint()..color = Colors.white);
+    for (var i = 0; i < _layers.length; i++) {
+      final l = _layers[i];
+      if (!l.visible || hiddenIds.contains(l.id)) continue;
+      final paint = l.compositePaint(FilterQuality.medium);
+      if (partial != null && i == _active) {
+        c.saveLayer(rect, paint);
+        c.drawImage(l.image, Offset.zero, Paint()..filterQuality = FilterQuality.medium);
+        StrokeRenderer.draw(c, partial);
+        c.restore();
+      } else {
+        c.drawImage(l.image, Offset.zero, paint);
+      }
+    }
+    final picture = recorder.endRecording();
+    final image = picture.toImageSync(outWidth, outHeight);
+    picture.dispose();
+    return image;
+  }
+
+  // =============================================================== settings
+
+  Tool _toolBeforeEyedropper = Tool.brush;
+
+  void setTool(Tool t) {
+    if (t == _tool) return;
+    cancelStroke();
+    if (t == Tool.eyedropper) _toolBeforeEyedropper = _tool;
+    _tool = t;
+    notifyListeners();
+  }
+
+  /// After picking a colour with the eyedropper tool, go back to the last tool.
+  void leaveEyedropper() {
+    if (_tool == Tool.eyedropper) setTool(_toolBeforeEyedropper);
+  }
+
+  void setBrushType(BrushType type) {
+    settings.brush = type;
+    notifyListeners();
+  }
+
+  void setSize(double size) {
+    settings.size = size.clamp(kMinBrushSize, kMaxBrushSize).toDouble();
+    notifyListeners();
+  }
+
+  void setOpacity(double opacity) {
+    settings.opacity = opacity.clamp(0.02, 1.0).toDouble();
+    notifyListeners();
+  }
+
+  void setColor(Color c) {
+    _color = c;
+    notifyListeners();
+  }
+
+  void setStabilization(double v) {
+    _stabilization = v.clamp(0.0, 1.0).toDouble();
+    notifyListeners();
+  }
+
+  void setFillTolerance(double v) {
+    _fillTolerance = v.clamp(0.0, 1.0).toDouble();
+    notifyListeners();
+  }
+
+  void setFingerDrawing(bool v) {
+    _fingerDrawing = v;
+    notifyListeners();
+  }
+
+  /// The first time an Apple Pencil touches the screen, fingers switch to
+  /// gestures only (palm rejection). The user can turn finger drawing back on.
+  void notifyStylusSeen() {
+    if (_stylusSeen) return;
+    _stylusSeen = true;
+    if (_fingerDrawing) {
+      _fingerDrawing = false;
+      _say('Đã nhận Apple Pencil — ngón tay chỉ dùng cho cử chỉ');
+      notifyListeners();
+    }
+  }
+}
