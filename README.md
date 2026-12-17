@@ -7,7 +7,7 @@ App vẽ trên iPad, viết bằng Flutter, lấy cảm hứng từ Procreate. P
 | Tính năng | Cách dùng |
 |---|---|
 | Thư viện tác phẩm | Mở app là thấy danh sách tác phẩm (mới nhất trước) kèm ảnh thu nhỏ. **Tác phẩm mới** chọn kích thước (màn hình, vuông, 4:3, Full HD, 4K, A4 300 dpi hoặc tự nhập, tối đa 4096 px). **Nhập** tạo tác phẩm từ file .ora / ảnh / clipboard. Nút ⋯ (hoặc giữ lâu): đổi tên, nhân bản, chia sẻ .ora / PNG, xoá. Trong lúc vẽ, chạm tên ở thanh trên để đổi tên, nút **Thư viện** để quay về |
-| Tự lưu | Lưu sau ~6 giây kể từ nét cuối, khi app xuống nền và khi về thư viện. iPad lưu vào thư mục Documents/Projects của app, web lưu vào IndexedDB của trình duyệt. Mỗi tác phẩm là một file .ora (đủ các lớp) + ảnh thu nhỏ. Time-lapse của lần mở trước chưa được lưu: mở lại thì time-lapse bắt đầu từ bức tranh lúc mở |
+| Tự lưu | Lưu sau ~6 giây kể từ nét cuối, khi app xuống nền và khi về thư viện. iPad lưu vào thư mục Documents/Projects của app, web lưu vào IndexedDB của trình duyệt. Mỗi tác phẩm gồm file .ora (đủ các lớp, giữ id lớp), ảnh thu nhỏ và file time-lapse `.tl` (mọi nét kèm lực nhấn và thời gian, đổ màu, hoàn tác, thao tác lớp, ảnh đã nhập). Mở lại tác phẩm thì time-lapse tiếp tục từ chỗ cũ, video vẫn bắt đầu từ canvas trắng. Nhân bản cũng sao chép time-lapse |
 | Canvas | Hai ngón: chụm để zoom, xoay, kéo để di chuyển. Xoay tự hít vào 0/90/180/270°. Nút ⛶ để vừa màn hình |
 | Lớp (layer) | Thêm, chọn, ẩn/hiện, độ mờ, nhân bản, gộp xuống, xoá nội dung, xoá lớp, kéo tay nắm ≡ để đổi thứ tự |
 | Loại bút | Bút mực (theo lực nhấn), bút chì (có hạt), bút dạ, phun sơn, thư pháp (ngòi dẹt 45°) |

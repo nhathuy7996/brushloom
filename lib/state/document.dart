@@ -85,6 +85,7 @@ class LoadedLayer {
     this.visible = true,
     this.blendMode = BlendMode.srcOver,
     this.hiddenInTimelapse = false,
+    this.id,
   });
 
   final String name;
@@ -93,6 +94,9 @@ class LoadedLayer {
   final bool visible;
   final BlendMode blendMode;
   final bool hiddenInTimelapse;
+
+  /// Id of the layer when it was saved (Brushloom files only).
+  final int? id;
 }
 
 class _Snapshot {
@@ -107,6 +111,8 @@ class DrawingDocument extends ChangeNotifier {
       : _width = width,
         _height = height {
     _layers = <Layer>[_createLayer()];
+    _timelapseWidth = width;
+    _timelapseHeight = height;
   }
 
   /// False for the hidden document used to replay a time-lapse.
@@ -185,6 +191,17 @@ class DrawingDocument extends ChangeNotifier {
 
   List<TimelapseEvent> get timelapseEvents => List<TimelapseEvent>.unmodifiable(_events);
 
+  /// Canvas size when the time-lapse began (the replay starts from it).
+  int _timelapseWidth = 0;
+  int _timelapseHeight = 0;
+  int get timelapseStartWidth => _timelapseWidth;
+  int get timelapseStartHeight => _timelapseHeight;
+
+  /// Next layer id and layer number, saved with the artwork so that layers
+  /// keep their ids (the time-lapse refers to layers by id).
+  int get nextLayerId => _nextId;
+  int get nextLayerNumber => _layerNumber;
+
   /// Ids of layers that never appear in the time-lapse video.
   Set<int> get timelapseHiddenLayerIds => Set<int>.unmodifiable(_hiddenInTimelapse);
 
@@ -201,7 +218,7 @@ class DrawingDocument extends ChangeNotifier {
     if (recordTimelapse) _events.add(e);
   }
 
-  void _recordOp(void Function(DrawingDocument d) apply) => _record(LayerOpEvent(apply));
+  void _recordOp(LayerOp op, [List<num> args = const <num>[]]) => _record(LayerOpEvent(op, args: args));
 
   @override
   void dispose() {
@@ -270,6 +287,7 @@ class DrawingDocument extends ChangeNotifier {
         width,
         height,
         _active,
+        _events.length,
         for (final l in _layers) ...<Object?>[
           identityHashCode(l.image),
           l.name,
@@ -472,7 +490,7 @@ class DrawingDocument extends ChangeNotifier {
     if (index < 0 || index >= _layers.length || index == _active) return;
     cancelStroke();
     _active = index;
-    _recordOp((d) => d.selectLayer(index));
+    _recordOp(LayerOp.select, <num>[index]);
     notifyListeners();
   }
 
@@ -481,7 +499,7 @@ class DrawingDocument extends ChangeNotifier {
     _pushUndo();
     _layers.insert(_active + 1, _createLayer());
     _active++;
-    _recordOp((d) => d.addLayer());
+    _recordOp(LayerOp.add);
     notifyListeners();
   }
 
@@ -491,14 +509,14 @@ class DrawingDocument extends ChangeNotifier {
     final src = _layers[index];
     _layers.insert(index + 1, src.copyWith(id: _nextId++, name: '${src.name} (bản sao)'));
     _active = index + 1;
-    _recordOp((d) => d.duplicateLayer(index));
+    _recordOp(LayerOp.duplicate, <num>[index]);
     notifyListeners();
   }
 
   void deleteLayer(int index) {
     cancelStroke();
     _pushUndo();
-    _recordOp((d) => d.deleteLayer(index));
+    _recordOp(LayerOp.delete, <num>[index]);
     if (_layers.length == 1) {
       _layers[index] = _layers[index].copyWith(image: _blankImage());
       notifyListeners();
@@ -514,7 +532,7 @@ class DrawingDocument extends ChangeNotifier {
     cancelStroke();
     _pushUndo();
     _layers[index] = _layers[index].copyWith(image: _blankImage());
-    _recordOp((d) => d.clearLayer(index));
+    _recordOp(LayerOp.clear, <num>[index]);
     notifyListeners();
   }
 
@@ -534,7 +552,7 @@ class DrawingDocument extends ChangeNotifier {
     _layers[index - 1] = lower.copyWith(image: merged, opacity: 1.0, visible: true);
     _layers.removeAt(index);
     _active = index - 1;
-    _recordOp((d) => d.mergeDown(index));
+    _recordOp(LayerOp.mergeDown, <num>[index]);
     notifyListeners();
   }
 
@@ -549,25 +567,25 @@ class DrawingDocument extends ChangeNotifier {
     final layer = _layers.removeAt(from);
     _layers.insert(to, layer);
     _active = _layers.indexWhere((l) => l.id == activeId);
-    _recordOp((d) => d.moveLayer(from, to));
+    _recordOp(LayerOp.move, <num>[from, to]);
     notifyListeners();
   }
 
   void toggleVisibility(int index) {
     _layers[index] = _layers[index].copyWith(visible: !_layers[index].visible);
-    _recordOp((d) => d.toggleVisibility(index));
+    _recordOp(LayerOp.toggleVisibility, <num>[index]);
     notifyListeners();
   }
 
   /// Call once when an opacity slider drag starts, so the drag is one undo step.
   void beginLayerOpacityChange() {
     _pushUndo();
-    _recordOp((d) => d.beginLayerOpacityChange());
+    _recordOp(LayerOp.beginOpacity);
   }
 
   void setLayerOpacity(int index, double opacity) {
     _layers[index] = _layers[index].copyWith(opacity: opacity.clamp(0.0, 1.0).toDouble());
-    _recordOp((d) => d.setLayerOpacity(index, opacity));
+    _recordOp(LayerOp.opacity, <num>[index, opacity]);
     notifyListeners();
   }
 
@@ -575,7 +593,7 @@ class DrawingDocument extends ChangeNotifier {
     if (_layers[index].blendMode == mode) return;
     _pushUndo();
     _layers[index] = _layers[index].copyWith(blendMode: mode);
-    _recordOp((d) => d.setLayerBlendMode(index, mode));
+    _recordOp(LayerOp.blend, <num>[index, mode.index]);
     notifyListeners();
   }
 
@@ -584,6 +602,8 @@ class DrawingDocument extends ChangeNotifier {
     cancelStroke();
     if (width != null) _width = width;
     if (height != null) _height = height;
+    _timelapseWidth = _width;
+    _timelapseHeight = _height;
     _nextId = 1;
     _layerNumber = 1;
     _layers = <Layer>[_createLayer()];
@@ -614,7 +634,7 @@ class DrawingDocument extends ChangeNotifier {
     _pushUndo();
     _layers.insert(_active + 1, Layer(id: _nextId++, name: name, image: baked));
     _active++;
-    _recordOp((d) => d.addImageLayer(image, name: name));
+    _record(LayerOpEvent(LayerOp.addImage, name: name, image: image));
     _say('Đã thêm ảnh thành lớp mới');
     notifyListeners();
   }
@@ -645,11 +665,61 @@ class DrawingDocument extends ChangeNotifier {
     _undo.clear();
     _redo.clear();
     _events.clear();
+    _timelapseWidth = width;
+    _timelapseHeight = height;
     _hiddenInTimelapse.clear();
     for (var i = 0; i < layers.length && i < _layers.length; i++) {
       if (layers[i].hiddenInTimelapse) _hiddenInTimelapse.add(_layers[i].id);
     }
-    _recordOp((d) => d.loadLayers(width, height, layers, activeIndex: activeIndex));
+    _record(LayerOpEvent(LayerOp.load, args: <num>[width, height, activeIndex ?? -1], layers: layers));
+    notifyListeners();
+  }
+
+  /// Reopens a saved artwork exactly as it was: layers keep their ids and
+  /// the saved time-lapse continues. [layers] must carry ids.
+  void restore({
+    required int width,
+    required int height,
+    required List<LoadedLayer> layers,
+    required int? activeIndex,
+    required int nextLayerId,
+    required int nextLayerNumber,
+    required int timelapseStartWidth,
+    required int timelapseStartHeight,
+    required List<TimelapseEvent> events,
+  }) {
+    cancelStroke();
+    _width = width;
+    _height = height;
+    _layers = <Layer>[
+      for (final l in layers)
+        Layer(
+          id: l.id!,
+          name: l.name,
+          image: l.image,
+          opacity: l.opacity,
+          visible: l.visible,
+          blendMode: l.blendMode,
+        ),
+    ];
+    final maxId = _layers.fold<int>(0, (m, l) => math.max(m, l.id));
+    _nextId = math.max(nextLayerId, maxId + 1);
+    if (_layers.isEmpty) _layers.add(_createLayer());
+    _layerNumber = nextLayerNumber;
+    _active = (activeIndex ?? _layers.length - 1).clamp(0, _layers.length - 1);
+    _undo.clear();
+    _redo.clear();
+    _hiddenInTimelapse
+      ..clear()
+      ..addAll(<int>[
+        for (var i = 0; i < layers.length; i++)
+          if (layers[i].hiddenInTimelapse) layers[i].id!,
+      ]);
+    _events
+      ..clear()
+      ..addAll(events);
+    _timelapseWidth = timelapseStartWidth;
+    _timelapseHeight = timelapseStartHeight;
     notifyListeners();
   }
 
@@ -658,8 +728,10 @@ class DrawingDocument extends ChangeNotifier {
   static final Expando<Uint8List> _pngCache = Expando<Uint8List>('png');
 
   /// PNG bytes of one layer, full canvas size.
-  Future<Uint8List?> layerPng(int index) async {
-    final image = _layers[index].image;
+  Future<Uint8List?> layerPng(int index) => pngOf(_layers[index].image);
+
+  /// PNG bytes of [image], encoded once.
+  static Future<Uint8List?> pngOf(ui.Image image) async {
     final cached = _pngCache[image];
     if (cached != null) return cached;
     final data = await image.toByteData(format: ui.ImageByteFormat.png);
@@ -673,6 +745,41 @@ class DrawingDocument extends ChangeNotifier {
 
   /// Makes [index] the active layer without recording (replay only).
   void replaySelect(int index) => _active = index.clamp(0, _layers.length - 1);
+
+  /// Redoes a recorded layer operation (replay only, nothing is recorded).
+  void replayLayerOp(LayerOpEvent e) {
+    final a = e.args;
+    int i(int n) => a[n].toInt();
+    switch (e.op) {
+      case LayerOp.select:
+        selectLayer(i(0));
+      case LayerOp.add:
+        addLayer();
+      case LayerOp.duplicate:
+        duplicateLayer(i(0));
+      case LayerOp.delete:
+        deleteLayer(i(0));
+      case LayerOp.clear:
+        clearLayer(i(0));
+      case LayerOp.mergeDown:
+        mergeDown(i(0));
+      case LayerOp.move:
+        moveLayer(i(0), i(1));
+      case LayerOp.toggleVisibility:
+        toggleVisibility(i(0));
+      case LayerOp.beginOpacity:
+        beginLayerOpacityChange();
+      case LayerOp.opacity:
+        setLayerOpacity(i(0), a[1].toDouble());
+      case LayerOp.blend:
+        setLayerBlendMode(i(0), BlendMode.values[i(1)]);
+      case LayerOp.addImage:
+        final image = e.image;
+        if (image != null) addImageLayer(image, name: e.name ?? 'Ảnh');
+      case LayerOp.load:
+        loadLayers(i(0), i(1), e.layers ?? const <LoadedLayer>[], activeIndex: i(2) < 0 ? null : i(2));
+    }
+  }
 
   void replayStroke(StrokeEvent e) {
     replaySelect(e.layerIndex);

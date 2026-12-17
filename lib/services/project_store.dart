@@ -5,7 +5,8 @@ import 'dart:typed_data';
 import 'blob_store.dart';
 
 /// What the gallery shows about one artwork. The pictures themselves live in
-/// `<id>.ora` (all layers, OpenRaster) and `<id>.png` (thumbnail).
+/// `<id>.ora` (all layers, OpenRaster), `<id>.png` (thumbnail) and
+/// `<id>.tl` (the time-lapse, see TimelapseCodec).
 class ProjectInfo {
   const ProjectInfo({
     required this.id,
@@ -75,6 +76,7 @@ class ProjectStore {
   static String _meta(String id) => '$id.json';
   static String _ora(String id) => '$id.ora';
   static String _thumb(String id) => '$id.png';
+  static String _timelapse(String id) => '$id.tl';
 
   /// Newest first.
   Future<List<ProjectInfo>> list() async {
@@ -99,6 +101,9 @@ class ProjectStore {
   /// The layered file, or null for an artwork that was never drawn on.
   Future<Uint8List?> readOra(String id) => _blobs.read(_ora(id));
 
+  /// The saved time-lapse, or null (older saves, imported files).
+  Future<Uint8List?> readTimelapse(String id) => _blobs.read(_timelapse(id));
+
   String _newId() =>
       '${DateTime.now().millisecondsSinceEpoch.toRadixString(36)}${_random.nextInt(1 << 30).toRadixString(36)}';
 
@@ -121,8 +126,10 @@ class ProjectStore {
 
   /// Pictures first, the gallery entry last: an interrupted save keeps the
   /// previous entry pointing at whole files.
-  Future<void> save(ProjectInfo info, {required Uint8List ora, required Uint8List thumbnail}) async {
+  Future<void> save(ProjectInfo info,
+      {required Uint8List ora, required Uint8List thumbnail, Uint8List? timelapse}) async {
     await _blobs.write(_ora(info.id), ora);
+    if (timelapse != null) await _blobs.write(_timelapse(info.id), timelapse);
     await _blobs.write(_thumb(info.id), thumbnail);
     await _writeMeta(info);
   }
@@ -146,6 +153,8 @@ class ProjectStore {
     );
     final ora = await readOra(info.id);
     final thumb = await thumbnail(info.id);
+    final timelapse = await readTimelapse(info.id);
+    if (timelapse != null) await _blobs.write(_timelapse(copy.id), timelapse);
     if (ora != null) await _blobs.write(_ora(copy.id), ora);
     if (thumb != null) await _blobs.write(_thumb(copy.id), thumb);
     await _writeMeta(copy);
@@ -156,6 +165,7 @@ class ProjectStore {
     await _blobs.delete(_meta(id));
     await _blobs.delete(_ora(id));
     await _blobs.delete(_thumb(id));
+    await _blobs.delete(_timelapse(id));
   }
 
   Future<void> _writeMeta(ProjectInfo info) =>

@@ -9,6 +9,7 @@ import '../services/exporter.dart';
 import '../services/openraster.dart';
 import '../services/project_store.dart';
 import '../state/document.dart';
+import '../timelapse/timelapse_codec.dart';
 import '../widgets/dialogs.dart';
 import 'studio_screen.dart';
 
@@ -64,9 +65,11 @@ class _GalleryScreenState extends State<GalleryScreen> {
 
   // ================================================================ actions
 
-  Future<void> _openStudio(ProjectInfo info, {OraDocument? initial, bool saveNow = false}) async {
+  Future<void> _openStudio(ProjectInfo info,
+      {OraDocument? initial, SavedTimelapse? timelapse, bool saveNow = false}) async {
     await Navigator.of(context).push(MaterialPageRoute<ProjectInfo>(
-      builder: (_) => StudioScreen(store: _store!, project: info, initial: initial, saveNow: saveNow),
+      builder: (_) =>
+          StudioScreen(store: _store!, project: info, initial: initial, timelapse: timelapse, saveNow: saveNow),
     ));
     await _reload();
   }
@@ -75,6 +78,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
     if (_blocked) return;
     setState(() => _busyId = info.id);
     OraDocument? initial;
+    SavedTimelapse? timelapse;
     try {
       final bytes = await _store!.readOra(info.id);
       if (bytes != null) initial = await readOpenRaster(bytes);
@@ -83,9 +87,18 @@ class _GalleryScreenState extends State<GalleryScreen> {
       if (mounted) setState(() => _busyId = null);
       return;
     }
+    // A damaged time-lapse must not stop the artwork from opening.
+    var timelapseLost = false;
+    try {
+      final bytes = initial == null ? null : await _store!.readTimelapse(info.id);
+      if (bytes != null) timelapse = await TimelapseCodec.decode(bytes);
+    } catch (_) {
+      timelapseLost = true;
+    }
     if (!mounted) return;
     setState(() => _busyId = null);
-    await _openStudio(info, initial: initial);
+    if (timelapseLost) _snack('Không đọc được time-lapse cũ; time-lapse sẽ bắt đầu lại từ bức tranh hiện tại.');
+    await _openStudio(info, initial: initial, timelapse: timelapse);
   }
 
   Future<void> _create() async {

@@ -34,6 +34,8 @@ class TimelapseRenderer {
           source.timelapseEvents,
           width: source.width,
           height: source.height,
+          startWidth: source.timelapseStartWidth,
+          startHeight: source.timelapseStartHeight,
           hiddenIds: source.timelapseHiddenLayerIds,
           mode: mode,
         );
@@ -42,12 +44,16 @@ class TimelapseRenderer {
     List<TimelapseEvent> events, {
     required int width,
     required int height,
+    int? startWidth,
+    int? startHeight,
     required Set<int> hiddenIds,
     required this.mode,
   })  : _events = events,
         _hidden = hiddenIds,
         _width = width,
-        _height = height {
+        _height = height,
+        _startWidth = startWidth ?? width,
+        _startHeight = startHeight ?? height {
     final scale = math.min(1.0, maxEdge / math.max(_width, _height));
     outWidth = _even(_width * scale);
     outHeight = _even(_height * scale);
@@ -69,6 +75,10 @@ class TimelapseRenderer {
   final Set<int> _hidden;
   final int _width;
   final int _height;
+
+  /// Canvas size the replay starts from (a loaded file may change it later).
+  final int _startWidth;
+  final int _startHeight;
   late final int outWidth;
   late final int outHeight;
   late final double _speed;
@@ -122,7 +132,7 @@ class TimelapseRenderer {
   /// Generates frames in order. Images are new each time; the consumer owns
   /// and disposes them. Stop listening to cancel.
   Stream<TimelapseFrame> frames() async* {
-    final replay = DrawingDocument(width: _width, height: _height, recordTimelapse: false);
+    final replay = DrawingDocument(width: _startWidth, height: _startHeight, recordTimelapse: false);
     try {
       var t = 0.0; // video time where the current event starts
       var next = 0.0; // video time of the next frame to emit

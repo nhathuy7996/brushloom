@@ -38,7 +38,7 @@ String _blendToOp(BlendMode m) =>
 const int kMaxCanvasEdge = 4096;
 
 class OraDocument {
-  const OraDocument(this.width, this.height, this.layers, {this.activeIndex});
+  const OraDocument(this.width, this.height, this.layers, {this.activeIndex, this.nextLayerId, this.nextLayerNumber});
 
   final int width;
   final int height;
@@ -48,10 +48,21 @@ class OraDocument {
 
   /// Layer marked `selected` in the file, if any.
   final int? activeIndex;
+
+  /// Brushloom's layer counters, present when the file was saved by it and
+  /// every layer has its id.
+  final int? nextLayerId;
+  final int? nextLayerNumber;
+
+  /// Layers carry their saved ids, so a saved time-lapse can continue.
+  bool get hasLayerIds => nextLayerId != null && layers.every((l) => l.id != null);
 }
 
 /// Brushloom's own layer attribute: the layer is left out of time-lapse videos.
 const String _kTimelapseAttr = 'brushloom:timelapse';
+const String _kIdAttr = 'brushloom:id';
+const String _kNextIdAttr = 'brushloom:next-id';
+const String _kNextNumberAttr = 'brushloom:next-number';
 
 class OraFormatException implements Exception {
   const OraFormatException(this.message);
@@ -80,7 +91,7 @@ Map<String, String> _attrs(String s) => <String, String>{
 
 class _RawLayer {
   _RawLayer(this.name, this.src, this.x, this.y, this.opacity, this.visible, this.blend,
-      {this.selected = false, this.hiddenInTimelapse = false});
+      {this.selected = false, this.hiddenInTimelapse = false, this.id});
   final String name;
   final String src;
   final int x;
@@ -90,6 +101,7 @@ class _RawLayer {
   final BlendMode blend;
   final bool selected;
   final bool hiddenInTimelapse;
+  final int? id;
 }
 
 /// Decodes a PNG/JPEG/HEIC… file, at most [maxEdge] px on the long side.
@@ -133,6 +145,8 @@ Future<OraDocument> readOpenRaster(Uint8List bytes) async {
 
   int? w;
   int? h;
+  int? nextId;
+  int? nextNumber;
   // Walk tags; nested <stack> groups multiply opacity / visibility and offset.
   final raw = <_RawLayer>[];
   final groups = <({double opacity, bool visible, int x, int y})>[(opacity: 1, visible: true, x: 0, y: 0)];
@@ -144,6 +158,8 @@ Future<OraDocument> readOpenRaster(Uint8List bytes) async {
     if (tag == 'image' && !closing) {
       w = int.tryParse(a['w'] ?? '');
       h = int.tryParse(a['h'] ?? '');
+      nextId = int.tryParse(a[_kNextIdAttr] ?? '');
+      nextNumber = int.tryParse(a[_kNextNumberAttr] ?? '');
     } else if (tag == 'stack') {
       if (closing) {
         if (groups.length > 1) groups.removeLast();
@@ -170,6 +186,7 @@ Future<OraDocument> readOpenRaster(Uint8List bytes) async {
         _opToBlend[a['composite-op']] ?? BlendMode.srcOver,
         selected: a['selected'] == 'true',
         hiddenInTimelapse: a[_kTimelapseAttr] == 'hidden',
+        id: int.tryParse(a[_kIdAttr] ?? ''),
       ));
     }
   }
@@ -204,9 +221,11 @@ Future<OraDocument> readOpenRaster(Uint8List bytes) async {
       visible: r.visible,
       blendMode: r.blend,
       hiddenInTimelapse: r.hiddenInTimelapse,
+      // A rescaled file no longer matches its time-lapse.
+      id: scale == 1.0 ? r.id : null,
     ));
   }
-  return OraDocument(cw, ch, layers, activeIndex: active);
+  return OraDocument(cw, ch, layers, activeIndex: active, nextLayerId: nextId, nextLayerNumber: nextNumber);
 }
 
 /// Layered file of [doc]: every layer full canvas size with its name,
@@ -216,7 +235,8 @@ Future<Uint8List> writeOpenRaster(DrawingDocument doc, {required Uint8List merge
   final layers = doc.layers;
   final lines = <String>[
     '<?xml version="1.0" encoding="UTF-8"?>',
-    '<image w="${doc.width}" h="${doc.height}" version="0.0.5" xmlns:brushloom="https://brushloom.app/ora">',
+    '<image w="${doc.width}" h="${doc.height}" version="0.0.5" xmlns:brushloom="https://brushloom.app/ora" '
+        '$_kNextIdAttr="${doc.nextLayerId}" $_kNextNumberAttr="${doc.nextLayerNumber}">',
     '<stack>',
   ];
   final files = <(String, Uint8List)>[];
@@ -228,7 +248,7 @@ Future<Uint8List> writeOpenRaster(DrawingDocument doc, {required Uint8List merge
     files.add((src, png));
     lines.add('<layer name="${_escape(l.name)}" src="$src" x="0" y="0" '
         'opacity="${l.opacity.toStringAsFixed(3)}" visibility="${l.visible ? 'visible' : 'hidden'}" '
-        'composite-op="${_blendToOp(l.blendMode)}"'
+        'composite-op="${_blendToOp(l.blendMode)}" $_kIdAttr="${l.id}"'
         '${i == doc.activeIndex ? ' selected="true"' : ''}'
         '${doc.isHiddenInTimelapse(l) ? ' $_kTimelapseAttr="hidden"' : ''}/>');
   }

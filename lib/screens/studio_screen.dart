@@ -12,6 +12,7 @@ import '../services/openraster.dart';
 import '../services/project_store.dart';
 import '../state/document.dart';
 import '../state/view_transform.dart';
+import '../timelapse/timelapse_codec.dart';
 import '../timelapse/timelapse_screen.dart';
 import '../widgets/brush_panel.dart';
 import '../widgets/color_panel.dart';
@@ -27,13 +28,23 @@ enum _Panel { none, brush, layers, color }
 /// own: a few seconds after the last edit, when the app goes to the
 /// background, and when going back to the gallery.
 class StudioScreen extends StatefulWidget {
-  const StudioScreen({super.key, required this.store, required this.project, this.initial, this.saveNow = false});
+  const StudioScreen({
+    super.key,
+    required this.store,
+    required this.project,
+    this.initial,
+    this.timelapse,
+    this.saveNow = false,
+  });
 
   final ProjectStore store;
   final ProjectInfo project;
 
   /// Layers to start from; null starts an empty canvas of the project's size.
   final OraDocument? initial;
+
+  /// Time-lapse saved with [initial]; it continues from where it stopped.
+  final SavedTimelapse? timelapse;
 
   /// Save right away even without edits (imported files, new artworks).
   final bool saveNow;
@@ -62,7 +73,20 @@ class _StudioScreenState extends State<StudioScreen> with WidgetsBindingObserver
   void initState() {
     super.initState();
     final initial = widget.initial;
-    if (initial != null) {
+    final timelapse = widget.timelapse;
+    if (initial != null && timelapse != null && initial.hasLayerIds) {
+      doc.restore(
+        width: initial.width,
+        height: initial.height,
+        layers: initial.layers,
+        activeIndex: initial.activeIndex,
+        nextLayerId: initial.nextLayerId!,
+        nextLayerNumber: initial.nextLayerNumber ?? initial.layers.length + 1,
+        timelapseStartWidth: timelapse.startWidth,
+        timelapseStartHeight: timelapse.startHeight,
+        events: timelapse.events,
+      );
+    } else if (initial != null) {
       doc.loadLayers(initial.width, initial.height, initial.layers, activeIndex: initial.activeIndex);
     } else {
       doc.newCanvas(width: _project.width, height: _project.height);
@@ -136,13 +160,14 @@ class _StudioScreenState extends State<StudioScreen> with WidgetsBindingObserver
       final thumb = await doc.compositePng(maxEdge: 512);
       if (merged == null || thumb == null) throw StateError('không tạo được ảnh');
       final ora = await writeOpenRaster(doc, merged: merged, thumbnail: thumb);
+      final timelapse = await TimelapseCodec.encode(doc);
       final info = _project.copyWith(
         width: doc.width,
         height: doc.height,
         layerCount: doc.layers.length,
         modified: DateTime.now(),
       );
-      await widget.store.save(info, ora: ora, thumbnail: thumb);
+      await widget.store.save(info, ora: ora, thumbnail: thumb, timelapse: timelapse);
       _project = info;
       _savedSignature = signature;
       if (_saveFailed && mounted) setState(() => _saveFailed = false);
