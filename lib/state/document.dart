@@ -84,6 +84,7 @@ class LoadedLayer {
     this.opacity = 1.0,
     this.visible = true,
     this.blendMode = BlendMode.srcOver,
+    this.hiddenInTimelapse = false,
   });
 
   final String name;
@@ -91,6 +92,7 @@ class LoadedLayer {
   final double opacity;
   final bool visible;
   final BlendMode blendMode;
+  final bool hiddenInTimelapse;
 }
 
 class _Snapshot {
@@ -242,11 +244,41 @@ class DrawingDocument extends ChangeNotifier {
   /// Flattened picture as PNG bytes.
   Future<Uint8List?> exportPng({bool transparent = false}) async {
     cancelStroke();
-    final image = _render((c) => _drawComposite(c, paper: !transparent));
+    return compositePng(transparent: transparent);
+  }
+
+  /// Flattened picture as PNG, at most [maxEdge] px on the long side. Unlike
+  /// [exportPng] it leaves a stroke in progress alone (used by autosave).
+  Future<Uint8List?> compositePng({bool transparent = false, int? maxEdge}) async {
+    final s = maxEdge == null ? 1.0 : math.min(1.0, maxEdge / math.max(width, height));
+    final w = math.max(1, (width * s).round());
+    final h = math.max(1, (height * s).round());
+    final recorder = ui.PictureRecorder();
+    final canvas = Canvas(recorder)..scale(s);
+    _drawComposite(canvas, paper: !transparent);
+    final picture = recorder.endRecording();
+    final image = picture.toImageSync(w, h);
+    picture.dispose();
     final data = await image.toByteData(format: ui.ImageByteFormat.png);
     image.dispose();
     return data?.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
   }
+
+  /// Changes whenever anything a saved file holds changes: layer pixels,
+  /// names, order, opacity, visibility, blend modes, time-lapse flags, size.
+  int get contentSignature => Object.hashAll(<Object?>[
+        width,
+        height,
+        _active,
+        for (final l in _layers) ...<Object?>[
+          identityHashCode(l.image),
+          l.name,
+          l.opacity,
+          l.visible,
+          l.blendMode,
+          _hiddenInTimelapse.contains(l.id),
+        ],
+      ]);
 
   /// Reads the flattened picture once for the eyedropper.
   Future<ColorSampler?> createColorSampler() async {
@@ -547,8 +579,11 @@ class DrawingDocument extends ChangeNotifier {
     notifyListeners();
   }
 
-  void newCanvas() {
+  /// Empty document with one layer; [width] / [height] change the size.
+  void newCanvas({int? width, int? height}) {
     cancelStroke();
+    if (width != null) _width = width;
+    if (height != null) _height = height;
     _nextId = 1;
     _layerNumber = 1;
     _layers = <Layer>[_createLayer()];
@@ -587,7 +622,7 @@ class DrawingDocument extends ChangeNotifier {
   /// Replaces the whole document with layers from a file (bottom first).
   /// Each image must already be [width] x [height]. Clears history and the
   /// time-lapse; the time-lapse then starts from this picture.
-  void loadLayers(int width, int height, List<LoadedLayer> layers) {
+  void loadLayers(int width, int height, List<LoadedLayer> layers, {int? activeIndex}) {
     cancelStroke();
     _width = width;
     _height = height;
@@ -606,19 +641,32 @@ class DrawingDocument extends ChangeNotifier {
     ];
     if (_layers.isEmpty) _layers.add(_createLayer());
     _layerNumber = _layers.length + 1;
-    _active = _layers.length - 1;
+    _active = (activeIndex ?? _layers.length - 1).clamp(0, _layers.length - 1);
     _undo.clear();
     _redo.clear();
     _events.clear();
     _hiddenInTimelapse.clear();
-    _recordOp((d) => d.loadLayers(width, height, layers));
+    for (var i = 0; i < layers.length && i < _layers.length; i++) {
+      if (layers[i].hiddenInTimelapse) _hiddenInTimelapse.add(_layers[i].id);
+    }
+    _recordOp((d) => d.loadLayers(width, height, layers, activeIndex: activeIndex));
     notifyListeners();
   }
 
+  /// Layer pixels never change in place (every edit makes a new image), so
+  /// an encoded PNG stays valid for as long as its image is used.
+  static final Expando<Uint8List> _pngCache = Expando<Uint8List>('png');
+
   /// PNG bytes of one layer, full canvas size.
   Future<Uint8List?> layerPng(int index) async {
-    final data = await _layers[index].image.toByteData(format: ui.ImageByteFormat.png);
-    return data?.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
+    final image = _layers[index].image;
+    final cached = _pngCache[image];
+    if (cached != null) return cached;
+    final data = await image.toByteData(format: ui.ImageByteFormat.png);
+    if (data == null) return null;
+    final png = data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
+    _pngCache[image] = png;
+    return png;
   }
 
   // ========================================================= time-lapse replay

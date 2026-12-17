@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import 'screens/studio_screen.dart';
+import 'screens/gallery_screen.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -22,7 +22,7 @@ class MyDrawApp extends StatelessWidget {
         colorSchemeSeed: Colors.lightBlue,
         useMaterial3: true,
       ),
-      home: const StudioScreen(),
+      home: const GalleryScreen(),
     );
   }
 }

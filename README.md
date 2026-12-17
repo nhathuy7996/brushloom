@@ -6,7 +6,9 @@ App vẽ trên iPad, viết bằng Flutter, lấy cảm hứng từ Procreate. P
 
 | Tính năng | Cách dùng |
 |---|---|
-| Canvas 2048×1536 | Hai ngón: chụm để zoom, xoay, kéo để di chuyển. Xoay tự hít vào 0/90/180/270°. Nút ⛶ để vừa màn hình |
+| Thư viện tác phẩm | Mở app là thấy danh sách tác phẩm (mới nhất trước) kèm ảnh thu nhỏ. **Tác phẩm mới** chọn kích thước (màn hình, vuông, 4:3, Full HD, 4K, A4 300 dpi hoặc tự nhập, tối đa 4096 px). **Nhập** tạo tác phẩm từ file .ora / ảnh / clipboard. Nút ⋯ (hoặc giữ lâu): đổi tên, nhân bản, chia sẻ .ora / PNG, xoá. Trong lúc vẽ, chạm tên ở thanh trên để đổi tên, nút **Thư viện** để quay về |
+| Tự lưu | Lưu sau ~6 giây kể từ nét cuối, khi app xuống nền và khi về thư viện. iPad lưu vào thư mục Documents/Projects của app, web lưu vào IndexedDB của trình duyệt. Mỗi tác phẩm là một file .ora (đủ các lớp) + ảnh thu nhỏ. Time-lapse của lần mở trước chưa được lưu: mở lại thì time-lapse bắt đầu từ bức tranh lúc mở |
+| Canvas | Hai ngón: chụm để zoom, xoay, kéo để di chuyển. Xoay tự hít vào 0/90/180/270°. Nút ⛶ để vừa màn hình |
 | Lớp (layer) | Thêm, chọn, ẩn/hiện, độ mờ, nhân bản, gộp xuống, xoá nội dung, xoá lớp, kéo tay nắm ≡ để đổi thứ tự |
 | Loại bút | Bút mực (theo lực nhấn), bút chì (có hạt), bút dạ, phun sơn, thư pháp (ngòi dẹt 45°) |
 | Nét bút | Thanh bên trái: kích thước 1–200px, độ mờ |
@@ -19,8 +21,8 @@ App vẽ trên iPad, viết bằng Flutter, lấy cảm hứng từ Procreate. P
 | Hút màu | **Giữ yên một ngón tay** ~0,5s trên canvas, hoặc bấm nút 💉 ở thanh bên rồi chạm/kéo. Vòng tròn: nửa trên là màu dưới ngón tay, nửa dưới là màu hiện tại |
 | Xuất PNG | Menu ☰ → "Xuất PNG" (nền trắng) hoặc "Xuất PNG (nền trong suốt)". Trên app iPad mở bảng chia sẻ (Lưu hình ảnh); trên web thì tải file xuống (vào app Tệp) |
 | Time-lapse | Menu ☰ → "Time-lapse": xem lại từng nét, chế độ 30 giây hoặc đầy đủ. Lớp bật "Ẩn khỏi time-lapse" không xuất hiện trong video. **Xuất video**: iPad mã hoá H.264 MP4 bằng AVAssetWriter (nhanh hơn độ dài video); web ghi bằng MediaRecorder theo thời gian thực |
-| Dán / nhập ảnh | Menu ☰ → "Dán ảnh từ clipboard" (hoặc ⌘V với bàn phím), "Nhập ảnh từ thư viện", "Mở file…". Ảnh thành một lớp mới, thu nhỏ cho vừa canvas và đặt giữa; hoàn tác được |
-| File nhiều lớp (.ora) | Menu ☰ → "Mở file (.ora nhiều lớp / ảnh)" và "Lưu file nhiều lớp (.ora)". OpenRaster giữ tên, thứ tự, vị trí, độ mờ, ẩn/hiện, chế độ hoà trộn của từng lớp; Krita / GIMP / MyPaint cũng mở được |
+| Dán / nhập ảnh | Menu ☰ → "Dán ảnh từ clipboard" (hoặc ⌘V với bàn phím), "Nhập ảnh từ thư viện", "Nhập ảnh từ Tệp". Ảnh thành một lớp mới, thu nhỏ cho vừa canvas và đặt giữa; hoàn tác được |
+| File nhiều lớp (.ora) | Mở: Thư viện → "Nhập" → "Từ Tệp" (thành tác phẩm mới). Lưu ra ngoài: menu ☰ → "Chia sẻ file nhiều lớp (.ora)" hoặc ⋯ ở thư viện. OpenRaster giữ tên, thứ tự, vị trí, độ mờ, ẩn/hiện, chế độ hoà trộn của từng lớp; Krita / GIMP / MyPaint cũng mở được |
 | Apple Pencil | Nhận lực nhấn. Lần đầu dùng Pencil thì ngón tay tự chuyển sang chỉ làm cử chỉ (chống chạm lòng bàn tay); bật lại được trong panel bút |
 
 Chạm vào công cụ đang chọn lần nữa để mở cài đặt của nó (giống Procreate).

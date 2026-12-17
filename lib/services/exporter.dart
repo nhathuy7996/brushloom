@@ -21,8 +21,10 @@ Future<void> shareFile(
   required String mimeType,
   required String extension,
   required Rect origin,
+  String? fileName,
 }) async {
-  final name = timestampedName(extension);
+  final safe = fileName?.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_').trim();
+  final name = safe == null || safe.isEmpty ? timestampedName(extension) : '$safe.$extension';
   await SharePlus.instance.share(
     ShareParams(
       files: <XFile>[XFile.fromData(bytes, mimeType: mimeType, name: name)],

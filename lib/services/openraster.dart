@@ -1,9 +1,9 @@
 import 'dart:convert';
 import 'dart:math' as math;
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:archive/archive.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
 
 import '../state/document.dart';
@@ -38,14 +38,20 @@ String _blendToOp(BlendMode m) =>
 const int kMaxCanvasEdge = 4096;
 
 class OraDocument {
-  const OraDocument(this.width, this.height, this.layers);
+  const OraDocument(this.width, this.height, this.layers, {this.activeIndex});
 
   final int width;
   final int height;
 
   /// Bottom layer first.
   final List<LoadedLayer> layers;
+
+  /// Layer marked `selected` in the file, if any.
+  final int? activeIndex;
 }
+
+/// Brushloom's own layer attribute: the layer is left out of time-lapse videos.
+const String _kTimelapseAttr = 'brushloom:timelapse';
 
 class OraFormatException implements Exception {
   const OraFormatException(this.message);
@@ -73,7 +79,8 @@ Map<String, String> _attrs(String s) => <String, String>{
     };
 
 class _RawLayer {
-  _RawLayer(this.name, this.src, this.x, this.y, this.opacity, this.visible, this.blend);
+  _RawLayer(this.name, this.src, this.x, this.y, this.opacity, this.visible, this.blend,
+      {this.selected = false, this.hiddenInTimelapse = false});
   final String name;
   final String src;
   final int x;
@@ -81,6 +88,20 @@ class _RawLayer {
   final double opacity;
   final bool visible;
   final BlendMode blend;
+  final bool selected;
+  final bool hiddenInTimelapse;
+}
+
+/// Decodes a PNG/JPEG/HEIC… file, at most [maxEdge] px on the long side.
+Future<ui.Image> decodeImageFile(Uint8List bytes, {int maxEdge = kMaxCanvasEdge}) async {
+  final buffer = await ui.ImmutableBuffer.fromUint8List(bytes);
+  final codec = await ui.instantiateImageCodecWithSize(buffer, getTargetSize: (w, h) {
+    final s = math.min(1.0, maxEdge / math.max(w, h));
+    return ui.TargetImageSize(width: math.max(1, (w * s).round()), height: math.max(1, (h * s).round()));
+  });
+  final frame = await codec.getNextFrame();
+  codec.dispose();
+  return frame.image;
 }
 
 Future<ui.Image> _decode(Uint8List bytes) async {
@@ -147,6 +168,8 @@ Future<OraDocument> readOpenRaster(Uint8List bytes) async {
         (g.opacity * (double.tryParse(a['opacity'] ?? '') ?? 1)).clamp(0.0, 1.0).toDouble(),
         g.visible && a['visibility'] != 'hidden',
         _opToBlend[a['composite-op']] ?? BlendMode.srcOver,
+        selected: a['selected'] == 'true',
+        hiddenInTimelapse: a[_kTimelapseAttr] == 'hidden',
       ));
     }
   }
@@ -160,6 +183,7 @@ Future<OraDocument> readOpenRaster(Uint8List bytes) async {
   final ch = (h * scale).round();
 
   final layers = <LoadedLayer>[];
+  int? active;
   // stack.xml lists the top layer first; documents keep the bottom first.
   for (final r in raw.reversed) {
     final file = zip.findFile(r.src);
@@ -172,24 +196,29 @@ Future<OraDocument> readOpenRaster(Uint8List bytes) async {
     final image = picture.toImageSync(cw, ch);
     picture.dispose();
     src.dispose();
-    layers.add(LoadedLayer(name: r.name, image: image, opacity: r.opacity, visible: r.visible, blendMode: r.blend));
+    if (r.selected) active = layers.length;
+    layers.add(LoadedLayer(
+      name: r.name,
+      image: image,
+      opacity: r.opacity,
+      visible: r.visible,
+      blendMode: r.blend,
+      hiddenInTimelapse: r.hiddenInTimelapse,
+    ));
   }
-  return OraDocument(cw, ch, layers);
+  return OraDocument(cw, ch, layers, activeIndex: active);
 }
 
 /// Layered file of [doc]: every layer full canvas size with its name,
-/// opacity, visibility and blend mode, plus the flattened picture.
-Future<Uint8List> writeOpenRaster(DrawingDocument doc, {required Uint8List merged}) async {
-  final archive = Archive();
-  void add(String name, List<int> data, {bool compress = false}) {
-    final f = ArchiveFile(name, data.length, data);
-    if (!compress) f.compression = CompressionType.none;
-    archive.addFile(f);
-  }
-
-  add('mimetype', 'image/openraster'.codeUnits);
+/// opacity, visibility and blend mode, the flattened picture and an optional
+/// thumbnail. The zip is built off the UI thread where the platform allows.
+Future<Uint8List> writeOpenRaster(DrawingDocument doc, {required Uint8List merged, Uint8List? thumbnail}) async {
   final layers = doc.layers;
-  final lines = <String>['<?xml version="1.0" encoding="UTF-8"?>', '<image w="${doc.width}" h="${doc.height}" version="0.0.5">', '<stack>'];
+  final lines = <String>[
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<image w="${doc.width}" h="${doc.height}" version="0.0.5" xmlns:brushloom="https://brushloom.app/ora">',
+    '<stack>',
+  ];
   final files = <(String, Uint8List)>[];
   for (var i = layers.length - 1; i >= 0; i--) {
     final l = layers[i];
@@ -199,14 +228,38 @@ Future<Uint8List> writeOpenRaster(DrawingDocument doc, {required Uint8List merge
     files.add((src, png));
     lines.add('<layer name="${_escape(l.name)}" src="$src" x="0" y="0" '
         'opacity="${l.opacity.toStringAsFixed(3)}" visibility="${l.visible ? 'visible' : 'hidden'}" '
-        'composite-op="${_blendToOp(l.blendMode)}"/>');
+        'composite-op="${_blendToOp(l.blendMode)}"'
+        '${i == doc.activeIndex ? ' selected="true"' : ''}'
+        '${doc.isHiddenInTimelapse(l) ? ' $_kTimelapseAttr="hidden"' : ''}/>');
   }
   lines.addAll(<String>['</stack>', '</image>']);
-  add('stack.xml', utf8.encode(lines.join('\n')), compress: true);
-  for (final (src, png) in files) {
-    add(src, png);
+  final entries = <(String, Uint8List, bool)>[
+    ('mimetype', Uint8List.fromList('image/openraster'.codeUnits), false),
+    ('stack.xml', Uint8List.fromList(utf8.encode(lines.join('\n'))), true),
+    for (final (src, png) in files) (src, png, false),
+    ('mergedimage.png', merged, false),
+    if (thumbnail != null) ('Thumbnails/thumbnail.png', thumbnail, false),
+  ];
+  return compute(_zip, entries);
+}
+
+/// (name, bytes, compress) in order; PNGs are already compressed.
+Uint8List _zip(List<(String, Uint8List, bool)> entries) {
+  final archive = Archive();
+  for (final (name, data, compress) in entries) {
+    final f = ArchiveFile(name, data.length, data);
+    if (!compress) f.compression = CompressionType.none;
+    archive.addFile(f);
   }
-  add('mergedimage.png', merged);
-  final out = ZipEncoder().encodeBytes(archive);
-  return Uint8List.fromList(out);
+  return Uint8List.fromList(ZipEncoder().encodeBytes(archive));
+}
+
+/// The flattened picture stored in an .ora file (`mergedimage.png`), if any.
+Uint8List? mergedImageOf(Uint8List ora) {
+  try {
+    final file = ZipDecoder().decodeBytes(ora).findFile('mergedimage.png');
+    return file == null ? null : Uint8List.fromList(file.content as List<int>);
+  } catch (_) {
+    return null;
+  }
 }

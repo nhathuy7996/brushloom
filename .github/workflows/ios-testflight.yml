@@ -25,7 +25,8 @@ concurrency:
 
 jobs:
   testflight:
-    runs-on: macos-latest
+    # Xcode 27 + iOS 27 SDK (App Store requires it from April 2027, ITMS-90725).
+    runs-on: xcode-27
     timeout-minutes: 60
     env:
       APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
@@ -51,6 +52,7 @@ jobs:
         run: |
           sudo xcode-select -s "$(ls -d /Applications/Xcode*.app | sort -V | tail -1)"
           xcodebuild -version
+          xcodebuild -showsdks | grep -i iphoneos
 
       - name: Tests
         run: |
