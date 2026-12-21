@@ -1059,4 +1059,14 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get aiStatusFailed => 'Lỗi';
+
+  @override
+  String get toolMoveHint =>
+      'Di chuyển (V): kéo để dời nét vẽ trên lớp đang chọn';
+
+  @override
+  String get layerHiddenMove => 'Lớp đang ẩn: hãy hiện lớp để di chuyển';
+
+  @override
+  String get histTranslate => 'Di chuyển nội dung lớp';
 }

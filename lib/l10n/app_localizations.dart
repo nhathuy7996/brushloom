@@ -1894,6 +1894,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Failed'**
   String get aiStatusFailed;
+
+  /// No description provided for @toolMoveHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Move layer (V): drag to move the art on the active layer'**
+  String get toolMoveHint;
+
+  /// No description provided for @layerHiddenMove.
+  ///
+  /// In en, this message translates to:
+  /// **'The layer is hidden: show it to move it'**
+  String get layerHiddenMove;
+
+  /// No description provided for @histTranslate.
+  ///
+  /// In en, this message translates to:
+  /// **'Move layer content'**
+  String get histTranslate;
 }
 
 class _AppLocalizationsDelegate

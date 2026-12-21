@@ -103,8 +103,8 @@ class LoadedLayer {
 /// Everything replaying events can change, for fast seeking in the history
 /// (layer images are immutable and shared, so this is cheap).
 class DocState {
-  DocState._(this._width, this._height, this._layers, this._active, this._nextId, this._layerNumber, this._undo,
-      this._redo);
+  DocState._(
+      this._width, this._height, this._layers, this._active, this._nextId, this._layerNumber, this._undo, this._redo);
 
   final int _width;
   final int _height;
@@ -382,7 +382,7 @@ class DrawingDocument extends ChangeNotifier {
   /// and the time-lapse use it. [screenScale] is the zoom (screen px per
   /// canvas px), so smoothing feels the same at every zoom.
   void beginStroke(StrokePoint p, {double? timeMs, double screenScale = 1}) {
-    if (_tool == Tool.fill) return;
+    if (_tool == Tool.fill || _tool == Tool.move) return;
     if (!activeLayer.visible) {
       _say(tr.layerHiddenDraw);
       return;
@@ -454,11 +454,65 @@ class DrawingDocument extends ChangeNotifier {
     _layers[_active] = layer.copyWith(image: baked);
   }
 
+  /// Drops a stroke or a layer move that is in progress.
   void cancelStroke() {
-    if (_stroke == null) return;
+    if (_stroke == null && _move == null) return;
     _stroke = null;
     _stabilizer = null;
+    _move = null;
     _tick();
+  }
+
+  // ============================================================= move tool
+
+  Offset? _move;
+
+  /// How far the active layer is being dragged (canvas px), or null.
+  Offset? get moveOffset => _move;
+
+  /// Starts dragging the active layer's pixels. False if it can't move.
+  bool beginMove() {
+    cancelStroke();
+    if (!activeLayer.visible) {
+      _say(tr.layerHiddenMove);
+      return false;
+    }
+    _move = Offset.zero;
+    _tick();
+    return true;
+  }
+
+  void updateMove(Offset by) {
+    if (_move == null) return;
+    _move = by;
+    _tick();
+  }
+
+  /// Bakes the drag into the layer: one undo step. The offset is rounded to
+  /// whole pixels so the art stays sharp; what leaves the canvas is cut off.
+  void endMove() {
+    final by = _move;
+    if (by == null) return;
+    _move = null;
+    final d = Offset(by.dx.roundToDouble(), by.dy.roundToDouble());
+    if (d == Offset.zero) {
+      _tick();
+      return;
+    }
+    translateLayer(_active, d);
+  }
+
+  /// Moves the pixels of the layer at [index] by [by] canvas px.
+  void translateLayer(int index, Offset by) {
+    if (index < 0 || index >= _layers.length || by == Offset.zero) return;
+    cancelStroke();
+    final layer = _layers[index];
+    final moved = _render((c) => c.drawImage(layer.image, by, Paint()));
+    _pushUndo();
+    _layers[index] = layer.copyWith(image: moved);
+    _recordOp(LayerOp.translate, <num>[index, by.dx, by.dy]);
+    _tick();
+    notifyListeners();
   }
 
   // =================================================================== fill
@@ -935,6 +989,8 @@ class DrawingDocument extends ChangeNotifier {
       case LayerOp.replaceImage:
         final image = e.image;
         if (image != null) replaceLayerImage(i(0), image);
+      case LayerOp.translate:
+        translateLayer(i(0), Offset(a[1].toDouble(), a[2].toDouble()));
     }
   }
 

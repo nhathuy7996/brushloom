@@ -244,7 +244,7 @@ class _StudioScreenState extends State<StudioScreen> with WidgetsBindingObserver
 
   /// Tapping the active tool again opens its settings (like Procreate).
   void _selectTool(Tool t) {
-    if (doc.tool == t) {
+    if (doc.tool == t && t != Tool.move) {
       _toggle(_Panel.brush);
     } else {
       doc.setTool(t);
@@ -298,9 +298,7 @@ class _StudioScreenState extends State<StudioScreen> with WidgetsBindingObserver
   Future<void> _paste() async {
     final bytes = await readClipboardImage();
     if (bytes == null) {
-      _snack(kIsWeb
-          ? context.l10n.clipboardWebHint
-          : context.l10n.clipboardNoImage);
+      _snack(kIsWeb ? context.l10n.clipboardWebHint : context.l10n.clipboardNoImage);
       return;
     }
     await _addImage(bytes, name: tr.pastedImageName);
@@ -421,7 +419,9 @@ class _StudioScreenState extends State<StudioScreen> with WidgetsBindingObserver
     doc.cancelStroke();
     setState(() => _panel = _Panel.none);
     Navigator.of(context).push(
-      MaterialPageRoute<void>(fullscreenDialog: true, builder: (_) => TimelapseScreen(doc: doc, settings: widget.settings, name: _project.name),
+      MaterialPageRoute<void>(
+        fullscreenDialog: true,
+        builder: (_) => TimelapseScreen(doc: doc, settings: widget.settings, name: _project.name),
       ),
     );
   }
@@ -443,6 +443,7 @@ class _StudioScreenState extends State<StudioScreen> with WidgetsBindingObserver
         const SingleActivator(LogicalKeyboardKey.keyE): () => doc.setTool(Tool.eraser),
         const SingleActivator(LogicalKeyboardKey.keyG): () => doc.setTool(Tool.fill),
         const SingleActivator(LogicalKeyboardKey.keyI): () => doc.setTool(Tool.eyedropper),
+        const SingleActivator(LogicalKeyboardKey.keyV): () => doc.setTool(Tool.move),
       },
       child: PopScope(
         // The iOS back swipe goes through the same save as the button.
@@ -617,6 +618,12 @@ class _StudioScreenState extends State<StudioScreen> with WidgetsBindingObserver
                     tooltip: context.l10n.toolFill,
                     active: doc.tool == Tool.fill,
                     onTap: () => _selectTool(Tool.fill),
+                  ),
+                  _BarButton(
+                    icon: Icons.open_with,
+                    tooltip: context.l10n.toolMoveHint,
+                    active: doc.tool == Tool.move,
+                    onTap: () => _selectTool(Tool.move),
                   ),
                   _BarButton(
                     icon: Icons.layers,

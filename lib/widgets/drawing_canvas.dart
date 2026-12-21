@@ -21,6 +21,7 @@ import '../state/view_transform.dart';
 /// * Mouse (desktop testing): left button draws, wheel zooms.
 /// * Touch and hold one finger still = eyedropper (or use the eyedropper tool
 ///   and tap/drag with anything).
+/// * Move tool: pencil, mouse or one finger drags the active layer's pixels.
 class DrawingCanvas extends StatefulWidget {
   const DrawingCanvas({super.key, required this.document, required this.view});
 
@@ -42,6 +43,9 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
 
   int? _drawPointer;
   bool _drawIsTouch = false;
+
+  /// Canvas point where a layer move started (move tool), else null.
+  Offset? _moveFrom;
   DateTime _drawStart = DateTime.now();
 
   bool _gesture = false;
@@ -125,8 +129,7 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
     }
   }
 
-  bool _isStylus(PointerEvent e) =>
-      e.kind == PointerDeviceKind.stylus || e.kind == PointerDeviceKind.invertedStylus;
+  bool _isStylus(PointerEvent e) => e.kind == PointerDeviceKind.stylus || e.kind == PointerDeviceKind.invertedStylus;
 
   bool _isTouch(PointerEvent e) => e.kind == PointerDeviceKind.touch;
 
@@ -148,7 +151,22 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
     _drawPointer = e.pointer;
     _drawIsTouch = touch;
     _drawStart = DateTime.now();
+    if (doc.tool == Tool.move) {
+      if (doc.beginMove()) {
+        _moveFrom = view.toCanvas(e.localPosition);
+      } else {
+        _drawPointer = null;
+      }
+      return;
+    }
     doc.beginStroke(_point(e), timeMs: _ms(e), screenScale: view.scale);
+  }
+
+  /// Drops the stroke or layer move in progress.
+  void _dropDraw() {
+    doc.cancelStroke();
+    _drawPointer = null;
+    _moveFrom = null;
   }
 
   // ------------------------------------------------------------ pointer down
@@ -160,8 +178,7 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
       if (_eyePointer != null) return;
       if (_drawPointer != null) {
         if (!_drawIsTouch) return; // already drawing with a pencil
-        doc.cancelStroke(); // the pencil wins over a finger
-        _drawPointer = null;
+        _dropDraw(); // the pencil wins over a finger
       }
       if (doc.tool == Tool.eyedropper) {
         _startEyedrop(e.pointer, e.localPosition);
@@ -188,8 +205,7 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
         _ignored.add(e.pointer); // palm / stray finger while drawing
         return;
       }
-      doc.cancelStroke(); // it was the start of a gesture, not a stroke
-      _drawPointer = null;
+      _dropDraw(); // it was the start of a gesture, not a stroke
     }
 
     _touches[e.pointer] = e.localPosition;
@@ -206,10 +222,12 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
         _startEyedrop(e.pointer, e.localPosition);
         return;
       }
-      if (doc.tool != Tool.fill && doc.fingerDrawing) _startDraw(e, touch: true);
+      // The move tool takes one finger even when fingers don't draw.
+      final moving = doc.tool == Tool.move;
+      if (moving || (doc.tool != Tool.fill && doc.fingerDrawing)) _startDraw(e, touch: true);
       final pointer = e.pointer;
       _holdTimer?.cancel();
-      _holdTimer = Timer(_holdDelay, () => _onHold(pointer));
+      if (!moving) _holdTimer = Timer(_holdDelay, () => _onHold(pointer));
     } else {
       _holdTimer?.cancel();
       if (_eyePointer != null) _finishEyedrop(commit: false);
@@ -224,10 +242,7 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
   void _onHold(int pointer) {
     final pos = _touches[pointer];
     if (!mounted || pos == null || _touches.length != 1 || _gesture || _travel > 10) return;
-    if (_drawPointer == pointer) {
-      doc.cancelStroke();
-      _drawPointer = null;
-    }
+    if (_drawPointer == pointer) _dropDraw();
     _tapPointer = null;
     _startEyedrop(pointer, pos);
   }
@@ -247,7 +262,12 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
         _travel += (e.localPosition - prev).distance;
         if (_travel > 10) _holdTimer?.cancel();
       }
-      doc.extendStroke(_point(e), timeMs: _ms(e));
+      final from = _moveFrom;
+      if (from != null) {
+        doc.updateMove(view.toCanvas(e.localPosition) - from);
+      } else {
+        doc.extendStroke(_point(e), timeMs: _ms(e));
+      }
       return;
     }
     if (_ignored.contains(e.pointer)) return;
@@ -280,7 +300,12 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
       return;
     }
     if (e.pointer == _drawPointer) {
-      cancelled ? doc.cancelStroke() : doc.endStroke();
+      if (_moveFrom != null) {
+        cancelled ? doc.cancelStroke() : doc.endMove();
+        _moveFrom = null;
+      } else {
+        cancelled ? doc.cancelStroke() : doc.endStroke();
+      }
       _drawPointer = null;
     }
     if (_ignored.remove(e.pointer)) return;
@@ -383,8 +408,7 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
 }
 
 class _CanvasPainter extends CustomPainter {
-  _CanvasPainter(this.doc, this.view)
-      : super(repaint: Listenable.merge(<Listenable>[doc, doc.strokeRepaint, view]));
+  _CanvasPainter(this.doc, this.view) : super(repaint: Listenable.merge(<Listenable>[doc, doc.strokeRepaint, view]));
 
   final DrawingDocument doc;
   final ViewTransform view;
@@ -412,12 +436,15 @@ class _CanvasPainter extends CustomPainter {
     canvas.clipRect(rect);
     final quality = view.scale < 1 ? FilterQuality.medium : FilterQuality.low;
     final stroke = doc.currentStroke;
+    final move = doc.moveOffset;
     final layers = doc.layers;
     for (var i = 0; i < layers.length; i++) {
       final layer = layers[i];
       if (!layer.visible) continue;
       final layerPaint = layer.compositePaint(quality);
-      if (i == doc.activeIndex && stroke != null) {
+      if (i == doc.activeIndex && move != null) {
+        canvas.drawImage(layer.image, move, layerPaint);
+      } else if (i == doc.activeIndex && stroke != null) {
         // Draw the live stroke inside the layer group so the eraser only
         // erases this layer and the layer opacity applies to the stroke.
         canvas.saveLayer(rect, layerPaint);

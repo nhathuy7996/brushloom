@@ -299,5 +299,8 @@
   "aiStatusQueued": "Đang chờ",
   "aiStatusRunning": "Đang vẽ",
   "aiStatusDone": "Xong",
-  "aiStatusFailed": "Lỗi"
+  "aiStatusFailed": "Lỗi",
+  "toolMoveHint": "Di chuyển (V): kéo để dời nét vẽ trên lớp đang chọn",
+  "layerHiddenMove": "Lớp đang ẩn: hãy hiện lớp để di chuyển",
+  "histTranslate": "Di chuyển nội dung lớp"
 }

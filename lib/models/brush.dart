@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import '../l10n/l10n.dart';
 
 /// The active tool on the canvas.
-enum Tool { brush, eraser, fill, eyedropper }
+enum Tool { brush, eraser, fill, eyedropper, move }
 
 /// Layer blend modes offered in the layers panel, in menu order.
 const List<BlendMode> kLayerBlendModes = <BlendMode>[

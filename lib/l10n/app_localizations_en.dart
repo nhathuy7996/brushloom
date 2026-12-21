@@ -1100,4 +1100,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aiStatusFailed => 'Failed';
+
+  @override
+  String get toolMoveHint =>
+      'Move layer (V): drag to move the art on the active layer';
+
+  @override
+  String get layerHiddenMove => 'The layer is hidden: show it to move it';
+
+  @override
+  String get histTranslate => 'Move layer content';
 }

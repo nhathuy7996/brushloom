@@ -106,4 +106,7 @@ enum LayerOp {
 
   /// New pixels for a layer (assistant line cleanup).
   replaceImage,
+
+  /// Moves a layer's pixels by whole canvas pixels: args index, dx, dy.
+  translate,
 }

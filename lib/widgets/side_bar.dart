@@ -25,7 +25,7 @@ class SideBar extends StatelessWidget {
       listenable: doc,
       builder: (context, _) {
         final s = doc.settings;
-        final isFill = doc.tool == Tool.fill || doc.tool == Tool.eyedropper;
+        final isFill = doc.tool == Tool.fill || doc.tool == Tool.eyedropper || doc.tool == Tool.move;
         final picking = doc.tool == Tool.eyedropper;
         const label = TextStyle(fontSize: 11, color: Colors.white70);
         return Container(

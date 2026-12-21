@@ -757,5 +757,8 @@
   "aiStatusQueued": "Waiting",
   "aiStatusRunning": "Drawing",
   "aiStatusDone": "Ready",
-  "aiStatusFailed": "Failed"
+  "aiStatusFailed": "Failed",
+  "toolMoveHint": "Move layer (V): drag to move the art on the active layer",
+  "layerHiddenMove": "The layer is hidden: show it to move it",
+  "histTranslate": "Move layer content"
 }
