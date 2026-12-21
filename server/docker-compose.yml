@@ -1,0 +1,14 @@
+# Brushloom AI backend on contabo16: /opt/brushloom (see deploy.sh).
+# Caddy (system service) proxies brushloom.gamedevtoi.top to 127.0.0.1:8097.
+services:
+  api:
+    build: .
+    image: brushloom-api
+    container_name: brushloom-api
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "127.0.0.1:8097:8080"
+    volumes:
+      - ./data:/data
+    mem_limit: 3g

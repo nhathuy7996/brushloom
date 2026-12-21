@@ -169,10 +169,13 @@ def main() -> None:
     ap.add_argument("--quality", default="high")
     ap.add_argument("--sheet", help="reuse the sheets of an earlier run: its output folder (plan.json, side/, front/)")
     ap.add_argument("--out", default=str(proto.HERE / "out"))
+    ap.add_argument("--dir", help="write into exactly this folder (the server uses this)")
+    ap.add_argument("--views", default=",".join(VIEWS), help="comma list of: " + ", ".join(VIEWS))
     args = ap.parse_args()
 
     t0 = time.time()
-    out = Path(args.out) / ("rig-" + time.strftime("%Y%m%d-%H%M%S") + f"-{os.getpid()}")
+    out = Path(args.dir) if args.dir else Path(args.out) / ("rig-" + time.strftime("%Y%m%d-%H%M%S") + f"-{os.getpid()}")
+    views = [v for v in args.views.split(",") if v in VIEWS] or list(VIEWS)
     out.mkdir(parents=True, exist_ok=True)
     report: dict = {"ref": args.ref, "image_model": proto.IMAGE_MODEL, "vision_model": proto.VISION_MODEL,
                     "quality": args.quality, "steps": {}}
@@ -396,6 +399,9 @@ def main() -> None:
             sheet_cmp.paste(tile, (x, 0))
             x += tile.width + 10
         sheet_cmp.save(out / "compare.png")
+        rest.crop(crop).save(out / "preview.png")
+        pb = posed.getbbox() or crop
+        posed.crop((max(0, pb[0] - 40), max(0, pb[1] - 40), min(CW, pb[2] + 40), min(CH, pb[3] + 40))).save(out / "pose.png")
 
         # .ora (rest pose) + rig.json (bones in .ora pixel coordinates).
         layers = []
@@ -420,9 +426,15 @@ def main() -> None:
 
 
     from concurrent.futures import ThreadPoolExecutor
-    with ThreadPoolExecutor(max_workers=len(VIEWS)) as ex:
-        for f in [ex.submit(build, v) for v in VIEWS]:
-            f.result()
+    failed = []
+    with ThreadPoolExecutor(max_workers=len(views)) as ex:
+        futures = {v: ex.submit(build, v) for v in views}
+        for v, f in futures.items():
+            try:
+                f.result()
+            except Exception as e:  # one view failing must not lose the other
+                failed.append(v)
+                print(f"[{v}] failed: {e!r}", file=sys.stderr)
     # Both choices side by side.
     tiles = []
     for v in VIEWS:
@@ -439,7 +451,12 @@ def main() -> None:
         both.save(root_out / "choices.png")
     total = sum(json.loads((root_out / v / "report.json").read_text(encoding="utf-8"))["total_usd"]
                 for v in VIEWS if (root_out / v / "report.json").exists()) + base_report["steps"]["classify"].get("usd", 0)
-    print(json.dumps({"out": str(root_out), "usd_both_views": round(total, 4), "seconds": round(time.time() - t0, 1)}))
+    summary = {"out": str(root_out), "views": [v for v in views if (root_out / v / "result.ora").exists()],
+               "failed": failed, "usd": round(total, 4), "seconds": round(time.time() - t0, 1)}
+    (root_out / "summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
+    print(json.dumps(summary))
+    if not summary["views"]:
+        sys.exit(2)
 
 if __name__ == "__main__":
     main()
