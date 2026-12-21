@@ -23,8 +23,27 @@ concurrency:
   group: ios-testflight
   cancel-in-progress: false
 
+# Minutes: tests run on Linux first (a macOS minute counts 10x), so a
+# failing test costs no macOS time; the app is compiled once (by the
+# archive); the Flutter SDK is not cached, because a cache saved on one
+# tag can't be restored on the next tag and saving it cost ~50 s a run.
 jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.3'
+          channel: stable
+      - name: Tests
+        run: |
+          flutter pub get
+          flutter test
+
   testflight:
+    needs: test
     # Xcode 27 + iOS 27 SDK (App Store requires it from April 2027, ITMS-90725).
     runs-on: xcode-27
     timeout-minutes: 60
@@ -46,18 +65,12 @@ jobs:
         with:
           flutter-version: '3.50.3'
           channel: stable
-          cache: true
 
       - name: Select newest Xcode
         run: |
           sudo xcode-select -s "$(ls -d /Applications/Xcode*.app | sort -V | tail -1)"
           xcodebuild -version
           xcodebuild -showsdks | grep -i iphoneos
-
-      - name: Tests
-        run: |
-          flutter pub get
-          flutter test
 
       - name: Install App Store Connect API key
         env:
@@ -68,8 +81,10 @@ jobs:
           printf '%s\n' "$APPLE_API_KEY_P8" > "$key"
           echo "ASC_KEY_PATH=$key" >> "$GITHUB_ENV"
 
-      - name: Flutter build (unsigned, sets version/build number)
-        run: flutter build ios --release --no-codesign --build-number "$BUILD_NUMBER"
+      # Only writes the Flutter config (version, build number, plugin
+      # package); the archive below compiles Dart and the app, once.
+      - name: Flutter config (sets version/build number)
+        run: flutter build ios --config-only --release --no-codesign --build-number "$BUILD_NUMBER"
 
       - name: Archive (automatic signing)
         run: |
