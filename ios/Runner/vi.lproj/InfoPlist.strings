@@ -1,0 +1,3 @@
+/* Lời xin quyền (tiếng Việt). */
+"NSPhotoLibraryUsageDescription" = "Brushloom mở ảnh bạn chọn để thêm thành một lớp mới.";
+"NSPhotoLibraryAddUsageDescription" = "Brushloom lưu tranh và video time-lapse vào thư viện ảnh khi bạn chọn Lưu.";

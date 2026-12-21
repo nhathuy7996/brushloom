@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:web/web.dart' as web;
 
 import 'video_recorder.dart';
+import '../l10n/l10n.dart';
 
 const List<String> _mimeCandidates = <String>[
   'video/mp4;codecs=avc1',
@@ -29,7 +30,7 @@ VideoRecorder? createVideoRecorder() {
   }
 }
 
-const String unsupportedReason = 'Trình duyệt này không hỗ trợ ghi video (MediaRecorder).';
+String get unsupportedReason => tr.videoUnsupportedBrowser;
 
 class _WebVideoRecorder implements VideoRecorder {
   web.HTMLCanvasElement? _canvas;

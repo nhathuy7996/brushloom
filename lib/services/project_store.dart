@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'blob_store.dart';
+import '../l10n/l10n.dart';
 
 /// What the gallery shows about one artwork. The pictures themselves live in
 /// `<id>.ora` (all layers, OpenRaster), `<id>.png` (thumbnail) and
@@ -55,7 +56,7 @@ class ProjectInfo {
     DateTime time(Object? v) => (v is String ? DateTime.tryParse(v)?.toLocal() : null) ?? DateTime.now();
     return ProjectInfo(
       id: id,
-      name: json['name'] is String ? json['name'] as String : 'Không tên',
+      name: json['name'] is String ? json['name'] as String : tr.untitled,
       width: w,
       height: h,
       created: time(json['created']),
@@ -107,14 +108,14 @@ class ProjectStore {
   String _newId() =>
       '${DateTime.now().millisecondsSinceEpoch.toRadixString(36)}${_random.nextInt(1 << 30).toRadixString(36)}';
 
-  /// "Tác phẩm N" with the first N not used yet.
+  /// "Artwork N" (in the current language) with the first N not used yet.
   Future<String> nextName() async {
     final names = (await list()).map((p) => p.name).toSet();
     var n = 1;
-    while (names.contains('Tác phẩm $n')) {
+    while (names.contains(tr.artworkNumber(n))) {
       n++;
     }
-    return 'Tác phẩm $n';
+    return tr.artworkNumber(n);
   }
 
   Future<ProjectInfo> create({required String name, required int width, required int height}) async {
@@ -144,7 +145,7 @@ class ProjectStore {
     final now = DateTime.now();
     final copy = ProjectInfo(
       id: _newId(),
-      name: '${info.name} (bản sao)',
+      name: tr.copyOf(info.name),
       width: info.width,
       height: info.height,
       created: now,

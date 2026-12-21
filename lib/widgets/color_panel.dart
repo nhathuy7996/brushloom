@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../state/document.dart';
 import 'common.dart';
+import '../l10n/l10n.dart';
 
 const List<Color> _palette = <Color>[
   Color(0xFF000000), Color(0xFF424242), Color(0xFF9E9E9E), Color(0xFFFFFFFF),
@@ -26,16 +27,16 @@ class ColorPanel extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              const PanelTitle('Màu sắc'),
+              PanelTitle(context.l10n.colorTitle),
               ColorPicker(color: doc.color, onChanged: doc.setColor),
               if (doc.recentColors.isNotEmpty) ...<Widget>[
                 const SizedBox(height: 12),
-                const Text('Gần đây', style: TextStyle(color: Colors.white70, fontSize: 12)),
+                Text(context.l10n.recentColors, style: const TextStyle(color: Colors.white70, fontSize: 12)),
                 const SizedBox(height: 6),
                 _Swatches(colors: doc.recentColors, selected: doc.color, onTap: doc.setColor),
               ],
               const SizedBox(height: 12),
-              const Text('Bảng màu', style: TextStyle(color: Colors.white70, fontSize: 12)),
+              Text(context.l10n.palette, style: const TextStyle(color: Colors.white70, fontSize: 12)),
               const SizedBox(height: 6),
               _Swatches(colors: _palette, selected: doc.color, onTap: doc.setColor),
             ],

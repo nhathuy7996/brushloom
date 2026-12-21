@@ -1,5 +1,6 @@
 import 'video_recorder.dart';
+import '../l10n/l10n.dart';
 
 VideoRecorder? createVideoRecorder() => null;
 
-const String unsupportedReason = 'Thiết bị này chưa hỗ trợ xuất video.';
+String get unsupportedReason => tr.videoUnsupportedDevice;

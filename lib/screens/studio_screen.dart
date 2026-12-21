@@ -21,6 +21,8 @@ import '../widgets/dialogs.dart';
 import '../widgets/drawing_canvas.dart';
 import '../widgets/layers_panel.dart';
 import '../widgets/side_bar.dart';
+import '../l10n/l10n.dart';
+import '../services/app_settings.dart';
 
 enum _Panel { none, brush, layers, color }
 
@@ -31,6 +33,7 @@ class StudioScreen extends StatefulWidget {
   const StudioScreen({
     super.key,
     required this.store,
+    required this.settings,
     required this.project,
     this.initial,
     this.timelapse,
@@ -38,6 +41,7 @@ class StudioScreen extends StatefulWidget {
   });
 
   final ProjectStore store;
+  final AppSettings settings;
   final ProjectInfo project;
 
   /// Layers to start from; null starts an empty canvas of the project's size.
@@ -91,6 +95,7 @@ class _StudioScreenState extends State<StudioScreen> with WidgetsBindingObserver
     } else {
       doc.newCanvas(width: _project.width, height: _project.height);
     }
+    doc.setSmoothing(widget.settings.smoothing);
     if (!widget.saveNow) _savedSignature = doc.contentSignature;
     doc.addListener(_onDocChanged);
     WidgetsBinding.instance.addObserver(this);
@@ -106,7 +111,7 @@ class _StudioScreenState extends State<StudioScreen> with WidgetsBindingObserver
           width: 360,
         ));
     });
-    _pastes = keyboardPastedImages.listen((bytes) => _addImage(bytes, name: 'Ảnh dán'));
+    _pastes = keyboardPastedImages.listen((bytes) => _addImage(bytes, name: tr.pastedImageName));
   }
 
   // ============================================================== autosave
@@ -114,6 +119,8 @@ class _StudioScreenState extends State<StudioScreen> with WidgetsBindingObserver
   bool get _dirty => doc.contentSignature != _savedSignature;
 
   void _onDocChanged() {
+    // Smoothing is an app preference: remember it for the next artwork.
+    widget.settings.setSmoothing(doc.smoothing);
     if (_dirty) _scheduleSave(_autosaveDelay);
   }
 
@@ -158,7 +165,7 @@ class _StudioScreenState extends State<StudioScreen> with WidgetsBindingObserver
     try {
       final merged = await doc.compositePng(transparent: true);
       final thumb = await doc.compositePng(maxEdge: 512);
-      if (merged == null || thumb == null) throw StateError('không tạo được ảnh');
+      if (merged == null || thumb == null) throw StateError(tr.renderFailed);
       final ora = await writeOpenRaster(doc, merged: merged, thumbnail: thumb);
       final timelapse = await TimelapseCodec.encode(doc);
       final info = _project.copyWith(
@@ -174,7 +181,7 @@ class _StudioScreenState extends State<StudioScreen> with WidgetsBindingObserver
     } catch (e) {
       if (mounted) {
         setState(() => _saveFailed = true);
-        _snack('Không lưu được tác phẩm: $e');
+        _snack(context.l10n.saveFailed('$e'));
       }
     }
     // Edits made while saving get their own save.
@@ -192,11 +199,11 @@ class _StudioScreenState extends State<StudioScreen> with WidgetsBindingObserver
       final leave = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
-          title: const Text('Chưa lưu được'),
-          content: const Text('Thay đổi mới nhất chưa được lưu. Vẫn quay về thư viện?'),
+          title: Text(context.l10n.notSavedTitle),
+          content: Text(context.l10n.notSavedBody),
           actions: <Widget>[
-            TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Ở lại')),
-            FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Bỏ thay đổi')),
+            TextButton(onPressed: () => Navigator.pop(context, false), child: Text(context.l10n.stay)),
+            FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(context.l10n.discardChanges)),
           ],
         ),
       );
@@ -209,13 +216,13 @@ class _StudioScreenState extends State<StudioScreen> with WidgetsBindingObserver
   }
 
   Future<void> _rename() async {
-    final name = await askName(context, title: 'Đổi tên tác phẩm', initial: _project.name);
+    final name = await askName(context, title: context.l10n.renameArtwork, initial: _project.name);
     if (name == null || name == _project.name) return;
     try {
       _project = await widget.store.rename(_project, name);
       if (mounted) setState(() {});
     } catch (e) {
-      _snack('Không đổi tên được: $e');
+      _snack(context.l10n.renameFailed('$e'));
     }
   }
 
@@ -254,7 +261,7 @@ class _StudioScreenState extends State<StudioScreen> with WidgetsBindingObserver
       await sharePng(bytes, origin: Rect.fromLTWH(0, 0, size.width / 3, 60));
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Không xuất được ảnh: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.l10n.exportImageFailed('$e'))));
       }
     } finally {
       if (mounted) setState(() => _exporting = false);
@@ -282,7 +289,7 @@ class _StudioScreenState extends State<StudioScreen> with WidgetsBindingObserver
     try {
       doc.addImageLayer(await decodeImageFile(bytes), name: name);
     } catch (e) {
-      _snack('Không đọc được ảnh: $e');
+      _snack(context.l10n.readImageFailed('$e'));
     }
   }
 
@@ -290,11 +297,11 @@ class _StudioScreenState extends State<StudioScreen> with WidgetsBindingObserver
     final bytes = await readClipboardImage();
     if (bytes == null) {
       _snack(kIsWeb
-          ? 'Không đọc được clipboard. Trên web hãy bấm ⌘V / Ctrl+V khi đang ở canvas.'
-          : 'Clipboard không có ảnh');
+          ? context.l10n.clipboardWebHint
+          : context.l10n.clipboardNoImage);
       return;
     }
-    await _addImage(bytes, name: 'Ảnh dán');
+    await _addImage(bytes, name: tr.pastedImageName);
   }
 
   Future<void> _importPhoto() async {
@@ -303,7 +310,7 @@ class _StudioScreenState extends State<StudioScreen> with WidgetsBindingObserver
       if (file == null) return;
       await _addImage(await file.readAsBytes(), name: _baseName(file.name));
     } catch (e) {
-      _snack('Không mở được ảnh: $e');
+      _snack(context.l10n.openImageFailed('$e'));
     }
   }
 
@@ -315,12 +322,12 @@ class _StudioScreenState extends State<StudioScreen> with WidgetsBindingObserver
       if (file == null) return;
       final bytes = await file.readAsBytes();
       if (file.name.toLowerCase().endsWith('.ora') || isOpenRaster(bytes)) {
-        _snack('File .ora mở thành tác phẩm riêng: về Thư viện → Nhập.');
+        _snack(context.l10n.oraOpensInGallery);
         return;
       }
       await _addImage(bytes, name: _baseName(file.name));
     } catch (e) {
-      _snack('Không mở được file: $e');
+      _snack(context.l10n.openFileFailed('$e'));
     }
   }
 
@@ -338,7 +345,7 @@ class _StudioScreenState extends State<StudioScreen> with WidgetsBindingObserver
             fileName: _project.name,
             origin: Rect.fromLTWH(0, 0, size.width / 3, 60));
       } catch (e) {
-        _snack('Không lưu được file .ora: $e');
+        _snack(context.l10n.saveOraFailed('$e'));
       }
     });
   }
@@ -346,7 +353,7 @@ class _StudioScreenState extends State<StudioScreen> with WidgetsBindingObserver
   static String _baseName(String file) {
     final dot = file.lastIndexOf('.');
     final base = dot > 0 ? file.substring(0, dot) : file;
-    return base.isEmpty ? 'Ảnh' : base;
+    return base.isEmpty ? tr.imageDefaultName : base;
   }
 
   void _openTimelapse() {
@@ -443,7 +450,7 @@ class _StudioScreenState extends State<StudioScreen> with WidgetsBindingObserver
                   TextButton.icon(
                     onPressed: _leaving ? null : _backToGallery,
                     icon: const Icon(Icons.grid_view_rounded),
-                    label: const Text('Thư viện'),
+                    label: Text(context.l10n.galleryTitle),
                     style: TextButton.styleFrom(foregroundColor: Colors.white),
                   ),
                   PopupMenuButton<String>(
@@ -468,28 +475,25 @@ class _StudioScreenState extends State<StudioScreen> with WidgetsBindingObserver
                           _saveOra();
                       }
                     },
-                    itemBuilder: (context) => const <PopupMenuEntry<String>>[
-                      PopupMenuItem<String>(
-                          value: 'paste',
-                          child: ListTile(leading: Icon(Icons.content_paste), title: Text('Dán ảnh từ clipboard'))),
-                      PopupMenuItem<String>(
-                          value: 'photo',
-                          child: ListTile(
-                              leading: Icon(Icons.photo_library_outlined), title: Text('Nhập ảnh từ thư viện'))),
-                      PopupMenuItem<String>(
-                          value: 'open',
-                          child: ListTile(leading: Icon(Icons.folder_open), title: Text('Nhập ảnh từ Tệp'))),
-                      PopupMenuItem<String>(
-                          value: 'ora',
-                          child: ListTile(
-                              leading: Icon(Icons.layers_outlined), title: Text('Chia sẻ file nhiều lớp (.ora)'))),
-                      PopupMenuDivider(),
-                      PopupMenuItem<String>(value: 'png', child: Text('Xuất PNG')),
-                      PopupMenuItem<String>(value: 'png-alpha', child: Text('Xuất PNG (nền trong suốt)')),
-                      PopupMenuItem<String>(value: 'timelapse', child: Text('Time-lapse (xem / xuất video)')),
-                      PopupMenuDivider(),
-                      PopupMenuItem<String>(value: 'fit', child: Text('Vừa màn hình')),
-                    ],
+                    itemBuilder: (context) {
+                      final l = context.l10n;
+                      PopupMenuItem<String> item(String value, IconData? icon, String text) => PopupMenuItem<String>(
+                            value: value,
+                            child: icon == null ? Text(text) : ListTile(leading: Icon(icon), title: Text(text)),
+                          );
+                      return <PopupMenuEntry<String>>[
+                        item('paste', Icons.content_paste, l.pasteFromClipboard),
+                        item('photo', Icons.photo_library_outlined, l.menuImportPhoto),
+                        item('open', Icons.folder_open, l.menuImportFile),
+                        item('ora', Icons.layers_outlined, l.menuShareOra),
+                        const PopupMenuDivider(),
+                        item('png', null, l.exportPng),
+                        item('png-alpha', null, l.exportPngTransparent),
+                        item('timelapse', null, l.menuTimelapse),
+                        const PopupMenuDivider(),
+                        item('fit', null, l.fitScreen),
+                      ];
+                    },
                   ),
                   Flexible(
                     child: InkWell(
@@ -507,12 +511,12 @@ class _StudioScreenState extends State<StudioScreen> with WidgetsBindingObserver
                     ),
                   ),
                   if (_saveFailed)
-                    const Tooltip(
-                      message: 'Lần lưu gần nhất bị lỗi, sẽ thử lại',
-                      child: Icon(Icons.cloud_off, size: 18, color: Colors.orangeAccent),
+                    Tooltip(
+                      message: context.l10n.lastSaveFailed,
+                      child: const Icon(Icons.cloud_off, size: 18, color: Colors.orangeAccent),
                     ),
                   IconButton(
-                    tooltip: 'Vừa màn hình',
+                    tooltip: context.l10n.fitScreen,
                     icon: const Icon(Icons.fit_screen),
                     onPressed: () => view.fit(doc.size),
                   ),
@@ -524,25 +528,25 @@ class _StudioScreenState extends State<StudioScreen> with WidgetsBindingObserver
                     ),
                   _BarButton(
                     icon: Icons.brush,
-                    tooltip: 'Bút (chạm lần nữa để chọn loại bút)',
+                    tooltip: context.l10n.toolBrushHint,
                     active: doc.tool == Tool.brush,
                     onTap: () => _selectTool(Tool.brush),
                   ),
                   _BarButton(
                     icon: Icons.auto_fix_normal,
-                    tooltip: 'Tẩy',
+                    tooltip: context.l10n.toolEraser,
                     active: doc.tool == Tool.eraser,
                     onTap: () => _selectTool(Tool.eraser),
                   ),
                   _BarButton(
                     icon: Icons.format_color_fill,
-                    tooltip: 'Đổ màu',
+                    tooltip: context.l10n.toolFill,
                     active: doc.tool == Tool.fill,
                     onTap: () => _selectTool(Tool.fill),
                   ),
                   _BarButton(
                     icon: Icons.layers,
-                    tooltip: 'Lớp',
+                    tooltip: context.l10n.layers,
                     active: _panel == _Panel.layers,
                     onTap: () => _toggle(_Panel.layers),
                   ),

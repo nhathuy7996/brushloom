@@ -1,0 +1,420 @@
+{
+  "@@locale": "en",
+  "language": "Language",
+  "languageSystem": "Device language",
+  "galleryTitle": "Gallery",
+  "galleryCount": "Brushloom · {count, plural, =1{1 artwork} other{{count} artworks}}",
+  "@galleryCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importButton": "Import",
+  "importFromFiles": "From Files (.ora layers / image)",
+  "importFromPhotos": "From Photos",
+  "pasteFromClipboard": "Paste image from clipboard",
+  "newArtwork": "New artwork",
+  "emptyTitle": "No artworks yet",
+  "emptyHint": "Create a new canvas or import an .ora file or image to start.",
+  "createFirst": "Create your first artwork",
+  "storeOpenFailed": "Couldn't open the artwork storage: {error}",
+  "@storeOpenFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "openFailed": "Couldn't open \"{name}\": {error}",
+  "@openFailed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "timelapseLost": "Couldn't read the saved time-lapse; it starts again from the current picture.",
+  "clipboardNoImage": "No image on the clipboard",
+  "pastedImageName": "Pasted image",
+  "importFailed": "Couldn't import the file: {error}",
+  "@importFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "renameArtwork": "Rename artwork",
+  "duplicated": "Duplicated \"{name}\"",
+  "@duplicated": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "artworkEmpty": "This artwork is still empty",
+  "noMergedImage": "The file has no flattened image; open the artwork and export PNG",
+  "deleteTitle": "Delete \"{name}\"?",
+  "@deleteTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteBody": "The artwork, its layers and its time-lapse are removed from this device for good. This can't be undone.",
+  "cancel": "Cancel",
+  "delete": "Delete",
+  "rename": "Rename",
+  "duplicate": "Duplicate",
+  "shareOra": "Share .ora (layers)",
+  "sharePng": "Share PNG",
+  "errorGeneric": "Error: {error}",
+  "@errorGeneric": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "imageDefaultName": "Image",
+  "today": "Today {time}",
+  "@today": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "yesterday": "Yesterday {time}",
+  "@yesterday": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "cardDetails": "{width}×{height} · {layers, plural, =1{1 layer} other{{layers} layers}} · {when}",
+  "@cardDetails": {
+    "placeholders": {
+      "width": {
+        "type": "int"
+      },
+      "height": {
+        "type": "int"
+      },
+      "layers": {
+        "type": "int"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "moreOptions": "Options",
+  "presetScreenLandscape": "Screen (landscape)",
+  "presetScreenPortrait": "Screen (portrait)",
+  "presetSquare": "Square",
+  "preset43": "4:3 landscape",
+  "nameLabel": "Name",
+  "canvasSize": "Canvas size (px)",
+  "custom": "Custom",
+  "widthLabel": "Width",
+  "heightLabel": "Height",
+  "edgeRange": "Each side from {min} to {max} px.",
+  "@edgeRange": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "create": "Create",
+  "untitled": "Untitled",
+  "artworkNumber": "Artwork {n}",
+  "@artworkNumber": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "copyOf": "{name} (copy)",
+  "@copyOf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "artworkNameHint": "Artwork name",
+  "save": "Save",
+  "saveFailed": "Couldn't save the artwork: {error}",
+  "@saveFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "notSavedTitle": "Not saved yet",
+  "notSavedBody": "The latest changes aren't saved. Go back to the gallery anyway?",
+  "stay": "Stay",
+  "discardChanges": "Discard changes",
+  "renameFailed": "Couldn't rename: {error}",
+  "@renameFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "exportImageFailed": "Couldn't export the image: {error}",
+  "@exportImageFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "readImageFailed": "Couldn't read the image: {error}",
+  "@readImageFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "clipboardWebHint": "Couldn't read the clipboard. On the web, press ⌘V / Ctrl+V while on the canvas.",
+  "openImageFailed": "Couldn't open the image: {error}",
+  "@openImageFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "oraOpensInGallery": ".ora files open as their own artwork: Gallery → Import.",
+  "openFileFailed": "Couldn't open the file: {error}",
+  "@openFileFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "saveOraFailed": "Couldn't save the .ora file: {error}",
+  "@saveOraFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "renderFailed": "couldn't render the picture",
+  "menuImportPhoto": "Import image from Photos",
+  "menuImportFile": "Import image from Files",
+  "menuShareOra": "Share layered file (.ora)",
+  "exportPng": "Export PNG",
+  "exportPngTransparent": "Export PNG (transparent)",
+  "menuTimelapse": "Time-lapse (watch / export video)",
+  "fitScreen": "Fit to screen",
+  "lastSaveFailed": "The last save failed; it will try again",
+  "toolBrushHint": "Brush (tap again to pick a brush)",
+  "toolEraser": "Eraser",
+  "toolFill": "Fill",
+  "layers": "Layers",
+  "undoDone": "Undo",
+  "redoDone": "Redo",
+  "layerHiddenDraw": "This layer is hidden — show it to draw",
+  "layerHiddenFill": "This layer is hidden — show it to fill",
+  "imageAddedAsLayer": "Image added as a new layer",
+  "pencilDetected": "Apple Pencil detected — fingers are now for gestures only",
+  "layerNumber": "Layer {n}",
+  "@layerNumber": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "oraInvalid": "Not a valid OpenRaster (.ora) file",
+  "oraNoStack": "stack.xml is missing from the .ora file",
+  "oraNoSize": "stack.xml has no canvas size",
+  "oraNoLayers": "The .ora file has no layers",
+  "timelapseBroken": "Damaged time-lapse: {reason}",
+  "@timelapseBroken": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "tlBadFormat": "wrong format",
+  "tlNewerVersion": "made by a newer version of the app",
+  "tlUnknownOp": "unknown operation",
+  "tlLayerNoImage": "layer without image",
+  "tlUnknownEvent": "unknown event {tag}",
+  "@tlUnknownEvent": {
+    "placeholders": {
+      "tag": {
+        "type": "int"
+      }
+    }
+  },
+  "tlTruncated": "the file is cut off",
+  "tlSlow": "The device couldn't keep up, so the video may be a little longer than planned.",
+  "videoExported": "Exported {format} video ({size} MB)",
+  "@videoExported": {
+    "placeholders": {
+      "format": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "timelapseFailed": "Time-lapse failed: {error}",
+  "@timelapseFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "noStrokesYet": "No strokes yet to build a time-lapse from.",
+  "mode30s": "30 seconds ({duration})",
+  "@mode30s": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "modeFull": "Full ({duration})",
+  "@modeFull": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "timelapseInfo": "{strokes, plural, =1{1 stroke} other{{strokes} strokes}} · video {width}×{height}, 30 fps, {duration} long",
+  "@timelapseInfo": {
+    "placeholders": {
+      "strokes": {
+        "type": "int"
+      },
+      "width": {
+        "type": "int"
+      },
+      "height": {
+        "type": "int"
+      },
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "hiddenLayersInfo": "{count, plural, =1{1 layer} other{{count} layers}} hidden from the time-lapse",
+  "@hiddenLayersInfo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cancelExport": "Cancel export",
+  "stop": "Stop",
+  "play": "Play",
+  "exportRealtimeHint": "Records in real time, takes about as long as the video",
+  "exportNativeHint": "Encodes H.264 MP4 on the iPad, faster than the video length",
+  "packaging": "Packaging…",
+  "exportVideo": "Export video",
+  "videoUnsupportedNative": "Video export is available on iPad and on the web.",
+  "videoUnsupportedDevice": "This device can't export video yet.",
+  "videoUnsupportedBrowser": "This browser can't record video (MediaRecorder).",
+  "videoCreateFailed": "Couldn't create the video",
+  "eraserTitle": "Eraser — tip shape",
+  "brushLibrary": "Brush library",
+  "fingerDrawing": "Draw with finger",
+  "fingerDrawingHint": "Turn off when using Apple Pencil, for palm rejection",
+  "fillHint": "Tap a closed area to fill it on the selected layer. The area is found from all visible layers.",
+  "fillTolerance": "Colour threshold: {percent}%",
+  "@fillTolerance": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "smoothingTitle": "Stroke smoothing",
+  "presetOff": "Off",
+  "presetLight": "Light",
+  "presetLineArt": "Line art",
+  "presetVerySmooth": "Very smooth",
+  "streamLine": "StreamLine",
+  "streamLineHint": "The line trails the pencil on a string and catches up when you lift. Removes small wobbles.",
+  "stabilization": "Stabilization",
+  "stabilizationHint": "Averages the stroke, more the faster you draw: fast strokes come out straight and evenly curved.",
+  "motionFiltering": "Motion filter",
+  "motionFilteringHint": "Removes hand tremor at any speed without making fast strokes lag.",
+  "expression": "Expression",
+  "expressionHint": "With motion filter: lets quick flicks through for a livelier line.",
+  "brushPen": "Ink pen",
+  "brushPencil": "Pencil",
+  "brushMarker": "Marker",
+  "brushAirbrush": "Airbrush",
+  "brushCalligraphy": "Calligraphy",
+  "blendNormal": "Normal",
+  "blendMultiply": "Multiply",
+  "blendDarken": "Darken",
+  "blendColorBurn": "Color Burn",
+  "blendScreen": "Screen",
+  "blendLighten": "Lighten",
+  "blendColorDodge": "Color Dodge",
+  "blendAdd": "Add",
+  "blendOverlay": "Overlay",
+  "blendSoftLight": "Soft Light",
+  "blendHardLight": "Hard Light",
+  "blendDifference": "Difference",
+  "blendExclusion": "Exclusion",
+  "blendHue": "Hue",
+  "blendSaturation": "Saturation",
+  "blendColor": "Color",
+  "blendLuminosity": "Luminosity",
+  "colorTitle": "Colour",
+  "recentColors": "Recent",
+  "palette": "Palette",
+  "addLayer": "Add layer",
+  "layerOpacity": "Opacity \"{name}\": {percent}%",
+  "@layerOpacity": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "blend": "Blend",
+  "hideFromTimelapse": "Hide from time-lapse",
+  "hideFromTimelapseHint": "Still visible while drawing, but left out of the video (e.g. a sketch layer)",
+  "mergeDown": "Merge down",
+  "clearLayer": "Clear",
+  "deleteLayer": "Delete layer",
+  "eyedropperHint": "Eyedropper (or hold one finger on the canvas)",
+  "undoHint": "Undo (two-finger tap)",
+  "redoHint": "Redo (three-finger tap)"
+}

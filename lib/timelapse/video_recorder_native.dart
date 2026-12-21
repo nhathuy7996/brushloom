@@ -3,12 +3,13 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 
 import 'video_recorder.dart';
+import '../l10n/l10n.dart';
 
 const MethodChannel _channel = MethodChannel('brushloom/native');
 
 VideoRecorder? createVideoRecorder() => Platform.isIOS ? _NativeVideoRecorder() : null;
 
-const String unsupportedReason = 'Xuất video hiện có trên iPad và bản web.';
+String get unsupportedReason => tr.videoUnsupportedNative;
 
 /// H.264 MP4 through AVAssetWriter (ios/Runner/AppDelegate.swift). Frames are
 /// timestamped by index, so the video is made as fast as the iPad can encode.
@@ -32,7 +33,7 @@ class _NativeVideoRecorder implements VideoRecorder {
   Future<RecordedVideo> finish() async {
     final path = await _channel.invokeMethod<String>('videoFinish');
     _started = false;
-    if (path == null) throw StateError('Không tạo được video');
+    if (path == null) throw StateError(tr.videoCreateFailed);
     final file = File(path);
     final bytes = await file.readAsBytes();
     try {

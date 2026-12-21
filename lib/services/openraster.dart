@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
 
 import '../state/document.dart';
+import '../l10n/l10n.dart';
 
 /// OpenRaster (.ora): a zip with `stack.xml` and one PNG per layer.
 /// Krita, GIMP and MyPaint read and write it; tool/boneanim_to_ora.py makes it.
@@ -137,10 +138,10 @@ Future<OraDocument> readOpenRaster(Uint8List bytes) async {
   try {
     zip = ZipDecoder().decodeBytes(bytes);
   } catch (_) {
-    throw const OraFormatException('File không phải OpenRaster (.ora) hợp lệ');
+    throw OraFormatException(tr.oraInvalid);
   }
   final stackFile = zip.findFile('stack.xml');
-  if (stackFile == null) throw const OraFormatException('Thiếu stack.xml trong file .ora');
+  if (stackFile == null) throw OraFormatException(tr.oraNoStack);
   final utf8Xml = utf8.decode(stackFile.content as List<int>, allowMalformed: true);
 
   int? w;
@@ -177,7 +178,7 @@ Future<OraDocument> readOpenRaster(Uint8List bytes) async {
       if (src == null) continue;
       final g = groups.last;
       raw.add(_RawLayer(
-        a['name'] ?? 'Lớp ${raw.length + 1}',
+        a['name'] ?? tr.layerNumber(raw.length + 1),
         src,
         g.x + (double.tryParse(a['x'] ?? '') ?? 0).round(),
         g.y + (double.tryParse(a['y'] ?? '') ?? 0).round(),
@@ -191,9 +192,9 @@ Future<OraDocument> readOpenRaster(Uint8List bytes) async {
     }
   }
   if (w == null || h == null || w <= 0 || h <= 0) {
-    throw const OraFormatException('stack.xml không có kích thước canvas');
+    throw OraFormatException(tr.oraNoSize);
   }
-  if (raw.isEmpty) throw const OraFormatException('File .ora không có lớp nào');
+  if (raw.isEmpty) throw OraFormatException(tr.oraNoLayers);
 
   final scale = math.min(1.0, kMaxCanvasEdge / math.max(w, h));
   final cw = (w * scale).round();

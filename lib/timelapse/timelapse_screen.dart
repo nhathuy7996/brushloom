@@ -9,6 +9,7 @@ import '../state/document.dart';
 import '../widgets/common.dart';
 import 'timelapse_renderer.dart';
 import 'video_recorder.dart';
+import '../l10n/l10n.dart';
 
 /// Preview and export the time-lapse of the current drawing.
 class TimelapseScreen extends StatefulWidget {
@@ -124,7 +125,7 @@ class _TimelapseScreenState extends State<TimelapseScreen> {
       if (recorder != null && id == _runId && mounted) {
         final planned = renderer.videoDuration.inMilliseconds;
         if (recorder.realtime && clock.elapsedMilliseconds > planned * 1.25) {
-          _note = 'Máy xử lý không kịp nên video có thể dài hơn dự kiến một chút.';
+          _note = context.l10n.tlSlow;
         }
         setState(() => _run = _Run.saving);
         final video = await recorder.finish();
@@ -137,11 +138,11 @@ class _TimelapseScreenState extends State<TimelapseScreen> {
           extension: video.extension,
           origin: Rect.fromLTWH(size.width / 2 - 1, size.height - 80, 2, 2),
         );
-        _snack('Đã xuất video ${video.extension.toUpperCase()} '
-            '(${(video.bytes.length / 1024 / 1024).toStringAsFixed(1)} MB)');
+        _snack(context.l10n.videoExported(
+            video.extension.toUpperCase(), (video.bytes.length / 1024 / 1024).toStringAsFixed(1)));
       }
     } catch (e) {
-      _snack('Lỗi khi tạo time-lapse: $e');
+      if (mounted) _snack(context.l10n.timelapseFailed('$e'));
     } finally {
       if (!finished) recorder?.cancel();
       if (mounted && id == _runId) setState(() => _run = _Run.idle);
@@ -178,8 +179,7 @@ class _TimelapseScreenState extends State<TimelapseScreen> {
                 padding: const EdgeInsets.all(16),
                 child: Center(
                   child: current.isEmpty
-                      ? const Text('Chưa có nét vẽ nào để dựng time-lapse.',
-                          style: TextStyle(color: Colors.white70))
+                      ? Text(context.l10n.noStrokesYet, style: const TextStyle(color: Colors.white70))
                       : AspectRatio(
                           aspectRatio: current.outWidth / current.outHeight,
                           child: DecoratedBox(
@@ -212,12 +212,12 @@ class _TimelapseScreenState extends State<TimelapseScreen> {
                       ButtonSegment<TimelapseMode>(
                         value: TimelapseMode.short30s,
                         icon: const Icon(Icons.bolt),
-                        label: Text('30 giây (${_fmt(short.videoDuration)})'),
+                        label: Text(context.l10n.mode30s(_fmt(short.videoDuration))),
                       ),
                       ButtonSegment<TimelapseMode>(
                         value: TimelapseMode.full,
                         icon: const Icon(Icons.slow_motion_video),
-                        label: Text('Đầy đủ (${_fmt(full.videoDuration)})'),
+                        label: Text(context.l10n.modeFull(_fmt(full.videoDuration))),
                       ),
                     ],
                     selected: <TimelapseMode>{_mode},
@@ -225,9 +225,9 @@ class _TimelapseScreenState extends State<TimelapseScreen> {
                   ),
                   const SizedBox(height: 10),
                   Text(
-                    '${current.strokeCount} nét · video ${current.outWidth}×${current.outHeight}, '
-                    '30 fps, dài ${_fmt(current.videoDuration)}'
-                    '${hiddenCount > 0 ? ' · $hiddenCount lớp ẩn khỏi time-lapse' : ''}',
+                    context.l10n.timelapseInfo(
+                          current.strokeCount, current.outWidth, current.outHeight, _fmt(current.videoDuration)) +
+                      (hiddenCount > 0 ? ' · ${context.l10n.hiddenLayersInfo(hiddenCount)}' : ''),
                     style: const TextStyle(color: Colors.white70, fontSize: 13),
                     textAlign: TextAlign.center,
                   ),
@@ -246,25 +246,25 @@ class _TimelapseScreenState extends State<TimelapseScreen> {
                         FilledButton.tonalIcon(
                           onPressed: _stop,
                           icon: const Icon(Icons.stop),
-                          label: Text(_run == _Run.exporting ? 'Huỷ xuất' : 'Dừng'),
+                          label: Text(_run == _Run.exporting ? context.l10n.cancelExport : context.l10n.stop),
                         )
                       else
                         FilledButton.tonalIcon(
                           onPressed: busy || current.isEmpty ? null : () => _start(export: false),
                           icon: const Icon(Icons.play_arrow),
-                          label: const Text('Xem'),
+                          label: Text(context.l10n.play),
                         ),
                       Tooltip(
                         message: !canExport
                             ? VideoRecorder.unsupportedReason
                             : probe.realtime
-                                ? 'Ghi theo thời gian thực, mất khoảng bằng độ dài video'
-                                : 'Mã hoá H.264 MP4 ngay trên iPad, nhanh hơn độ dài video',
+                                ? context.l10n.exportRealtimeHint
+                                : context.l10n.exportNativeHint,
                         child: FilledButton.icon(
                           style: FilledButton.styleFrom(backgroundColor: kAccent, foregroundColor: Colors.black),
                           onPressed: busy || current.isEmpty || !canExport ? null : () => _start(export: true),
                           icon: const Icon(Icons.movie_creation_outlined),
-                          label: Text(_run == _Run.saving ? 'Đang đóng gói…' : 'Xuất video'),
+                          label: Text(_run == _Run.saving ? context.l10n.packaging : context.l10n.exportVideo),
                         ),
                       ),
                     ],

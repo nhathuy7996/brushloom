@@ -8,6 +8,7 @@ import '../models/brush.dart';
 import '../models/stroke.dart';
 import '../state/document.dart';
 import 'common.dart';
+import '../l10n/l10n.dart';
 
 /// Brush library + stabilization (or fill threshold when the fill tool is on).
 class BrushPanel extends StatelessWidget {
@@ -20,14 +21,14 @@ class BrushPanel extends StatelessWidget {
     return ListenableBuilder(
       listenable: doc,
       builder: (context, _) {
-        if (doc.tool == Tool.fill) return _fillPanel();
+        if (doc.tool == Tool.fill) return _fillPanel(context);
         final current = doc.settings.brush;
         return PanelCard(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              PanelTitle(doc.tool == Tool.eraser ? 'Tẩy — kiểu đầu tẩy' : 'Thư viện bút'),
+              PanelTitle(doc.tool == Tool.eraser ? context.l10n.eraserTitle : context.l10n.brushLibrary),
               for (final type in BrushType.values)
                 _BrushTile(
                   type: type,
@@ -39,8 +40,8 @@ class BrushPanel extends StatelessWidget {
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 dense: true,
-                title: const Text('Vẽ bằng ngón tay'),
-                subtitle: const Text('Tắt khi dùng Apple Pencil để chống chạm lòng bàn tay'),
+                title: Text(context.l10n.fingerDrawing),
+                subtitle: Text(context.l10n.fingerDrawingHint),
                 value: doc.fingerDrawing,
                 onChanged: doc.setFingerDrawing,
               ),
@@ -51,20 +52,19 @@ class BrushPanel extends StatelessWidget {
     );
   }
 
-  Widget _fillPanel() {
+  Widget _fillPanel(BuildContext context) {
     return PanelCard(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          const PanelTitle('Đổ màu'),
-          const Text(
-            'Chạm vào vùng kín để đổ màu vào lớp đang chọn. '
-            'Vùng được xác định theo tất cả các lớp đang hiển thị.',
-            style: TextStyle(color: Colors.white70, fontSize: 13),
+          PanelTitle(context.l10n.toolFill),
+          Text(
+            context.l10n.fillHint,
+            style: const TextStyle(color: Colors.white70, fontSize: 13),
           ),
           const SizedBox(height: 12),
-          Text('Ngưỡng màu: ${(doc.fillTolerance * 100).round()}%'),
+          Text(context.l10n.fillTolerance((doc.fillTolerance * 100).round())),
           Slider(value: doc.fillTolerance, onChanged: doc.setFillTolerance),
         ],
       ),
@@ -147,12 +147,13 @@ class _SmoothingControls extends StatelessWidget {
 
   final DrawingDocument doc;
 
-  static const List<(String, SmoothingSettings)> _presets = <(String, SmoothingSettings)>[
-    ('Tắt', SmoothingSettings(streamLine: 0, stabilization: 0, motionFiltering: 0)),
-    ('Nhẹ', SmoothingSettings(streamLine: 0.3)),
-    ('Line art', SmoothingSettings(streamLine: 0.6, stabilization: 0.25, motionFiltering: 0.15)),
-    ('Rất mượt', SmoothingSettings(streamLine: 0.85, stabilization: 0.5, motionFiltering: 0.5, expression: 0.3)),
-  ];
+  static List<(String, SmoothingSettings)> _presets(AppLocalizations l) => <(String, SmoothingSettings)>[
+        (l.presetOff, const SmoothingSettings(streamLine: 0, stabilization: 0, motionFiltering: 0)),
+        (l.presetLight, const SmoothingSettings(streamLine: 0.3)),
+        (l.presetLineArt, const SmoothingSettings(streamLine: 0.6, stabilization: 0.25, motionFiltering: 0.15)),
+        (l.presetVerySmooth,
+            const SmoothingSettings(streamLine: 0.85, stabilization: 0.5, motionFiltering: 0.5, expression: 0.3)),
+      ];
 
   @override
   Widget build(BuildContext context) {
@@ -181,12 +182,12 @@ class _SmoothingControls extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        const Text('Làm mượt nét', style: TextStyle(fontWeight: FontWeight.w600)),
+        Text(context.l10n.smoothingTitle, style: const TextStyle(fontWeight: FontWeight.w600)),
         const SizedBox(height: 6),
         Wrap(
           spacing: 6,
           children: <Widget>[
-            for (final (label, preset) in _presets)
+            for (final (label, preset) in _presets(context.l10n))
               ChoiceChip(
                 label: Text(label),
                 visualDensity: VisualDensity.compact,
@@ -195,13 +196,13 @@ class _SmoothingControls extends StatelessWidget {
               ),
           ],
         ),
-        slider('StreamLine', 'Nét đi theo bút như kéo bằng sợi dây, tự bắt kịp khi nhấc bút. Khử gợn nhỏ.',
+        slider(context.l10n.streamLine, context.l10n.streamLineHint,
             s.streamLine, (v) => doc.setSmoothing(s.copyWith(streamLine: v))),
-        slider('Ổn định', 'Lấy trung bình nét, càng vẽ nhanh càng mạnh: kéo nhanh ra đường thẳng, cong đều.',
+        slider(context.l10n.stabilization, context.l10n.stabilizationHint,
             s.stabilization, (v) => doc.setSmoothing(s.copyWith(stabilization: v))),
-        slider('Lọc rung', 'Cắt rung tay ở mọi tốc độ mà không làm nét nhanh bị trễ.', s.motionFiltering,
+        slider(context.l10n.motionFiltering, context.l10n.motionFilteringHint, s.motionFiltering,
             (v) => doc.setSmoothing(s.copyWith(motionFiltering: v))),
-        slider('Biểu cảm', 'Đi kèm Lọc rung: giữ lại các nét vẩy nhanh cho sinh động.', s.expression,
+        slider(context.l10n.expression, context.l10n.expressionHint, s.expression,
             (v) => doc.setSmoothing(s.copyWith(expression: v)),
             enabled: s.motionFiltering > 0),
       ],

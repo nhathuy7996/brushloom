@@ -7,6 +7,7 @@ import '../models/stroke.dart';
 import '../services/openraster.dart' show decodeImageFile;
 import '../state/document.dart';
 import 'timelapse_events.dart';
+import '../l10n/l10n.dart';
 
 /// A time-lapse read back from disk.
 class SavedTimelapse {
@@ -21,7 +22,7 @@ class TimelapseFormatException implements Exception {
   const TimelapseFormatException(this.message);
   final String message;
   @override
-  String toString() => 'Time-lapse hỏng: $message';
+  String toString() => tr.timelapseBroken(message);
 }
 
 /// Binary file of a document's time-lapse, saved next to the artwork:
@@ -139,10 +140,10 @@ class TimelapseCodec {
   static Future<SavedTimelapse> decode(Uint8List bytes) async {
     final r = _Reader(bytes);
     for (final m in _magic) {
-      if (r.u8() != m) throw const TimelapseFormatException('sai định dạng');
+      if (r.u8() != m) throw TimelapseFormatException(tr.tlBadFormat);
     }
     final version = r.u32();
-    if (version > _version) throw const TimelapseFormatException('phiên bản mới hơn app');
+    if (version > _version) throw TimelapseFormatException(tr.tlNewerVersion);
     final startWidth = r.u32();
     final startHeight = r.u32();
     final count = r.u32();
@@ -188,7 +189,7 @@ class TimelapseCodec {
           events.add(const RedoEvent());
         case _tagLayerOp:
           final opIndex = r.u8();
-          if (opIndex >= LayerOp.values.length) throw const TimelapseFormatException('thao tác lạ');
+          if (opIndex >= LayerOp.values.length) throw TimelapseFormatException(tr.tlUnknownOp);
           final args = <num>[for (var i = r.u8(); i > 0; i--) r.f64()];
           final name = r.string();
           final png = r.blob();
@@ -204,7 +205,7 @@ class TimelapseCodec {
               final blend = ui.BlendMode.values[r.u8()];
               final hidden = r.u8() == 1;
               final layerPng = r.blob();
-              if (layerPng == null) throw const TimelapseFormatException('lớp thiếu ảnh');
+              if (layerPng == null) throw TimelapseFormatException(tr.tlLayerNoImage);
               layers.add(LoadedLayer(
                 name: layerName,
                 image: await decodeImageFile(layerPng, maxEdge: 1 << 20),
@@ -217,7 +218,7 @@ class TimelapseCodec {
           }
           events.add(LayerOpEvent(LayerOp.values[opIndex], args: args, name: name, image: image, layers: layers));
         default:
-          throw TimelapseFormatException('sự kiện lạ $tag');
+          throw TimelapseFormatException(tr.tlUnknownEvent(tag));
       }
     }
     return SavedTimelapse(startWidth: startWidth, startHeight: startHeight, events: events);
@@ -267,7 +268,7 @@ class _Reader {
   int _pos = 0;
 
   void _need(int n) {
-    if (_pos + n > _bytes.length) throw const TimelapseFormatException('file bị cắt ngang');
+    if (_pos + n > _bytes.length) throw TimelapseFormatException(tr.tlTruncated);
   }
 
   int u8() {

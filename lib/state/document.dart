@@ -11,6 +11,7 @@ import '../engine/stroke_renderer.dart';
 import '../models/brush.dart';
 import '../models/stroke.dart';
 import '../timelapse/timelapse_events.dart';
+import '../l10n/l10n.dart';
 
 /// A raster layer. Immutable: every edit makes a new [Layer] with a new image,
 /// so undo history can share unchanged layers for free.
@@ -309,7 +310,7 @@ class DrawingDocument extends ChangeNotifier {
   }
 
   Layer _createLayer({String? name}) {
-    return Layer(id: _nextId++, name: name ?? 'Lớp ${_layerNumber++}', image: _blankImage());
+    return Layer(id: _nextId++, name: name ?? tr.layerNumber(_layerNumber++), image: _blankImage());
   }
 
   void _say(String message) {
@@ -343,7 +344,7 @@ class DrawingDocument extends ChangeNotifier {
     _record(const UndoEvent());
     _redo.add(_Snapshot(List<Layer>.of(_layers), _active));
     _restore(_undo.removeLast());
-    _say('Hoàn tác');
+    _say(tr.undoDone);
     notifyListeners();
   }
 
@@ -353,7 +354,7 @@ class DrawingDocument extends ChangeNotifier {
     _record(const RedoEvent());
     _undo.add(_Snapshot(List<Layer>.of(_layers), _active));
     _restore(_redo.removeLast());
-    _say('Làm lại');
+    _say(tr.redoDone);
     notifyListeners();
   }
 
@@ -365,7 +366,7 @@ class DrawingDocument extends ChangeNotifier {
   void beginStroke(StrokePoint p, {double? timeMs, double screenScale = 1}) {
     if (_tool == Tool.fill) return;
     if (!activeLayer.visible) {
-      _say('Lớp đang bị ẩn — bật hiển thị để vẽ');
+      _say(tr.layerHiddenDraw);
       return;
     }
     final s = settings;
@@ -444,7 +445,7 @@ class DrawingDocument extends ChangeNotifier {
     final y = p.dy.floor();
     if (x < 0 || y < 0 || x >= width || y >= height) return;
     if (!activeLayer.visible) {
-      _say('Lớp đang bị ẩn — bật hiển thị để đổ màu');
+      _say(tr.layerHiddenFill);
       return;
     }
     _fillBusy = true;
@@ -519,7 +520,7 @@ class DrawingDocument extends ChangeNotifier {
     cancelStroke();
     _pushUndo();
     final src = _layers[index];
-    _layers.insert(index + 1, src.copyWith(id: _nextId++, name: '${src.name} (bản sao)'));
+    _layers.insert(index + 1, src.copyWith(id: _nextId++, name: tr.copyOf(src.name)));
     _active = index + 1;
     _recordOp(LayerOp.duplicate, <num>[index]);
     notifyListeners();
@@ -631,7 +632,8 @@ class DrawingDocument extends ChangeNotifier {
 
   /// Adds [image] as a new layer above the active one, scaled down (never up)
   /// to fit the canvas and centred. The image now belongs to the document.
-  void addImageLayer(ui.Image image, {String name = 'Ảnh'}) {
+  void addImageLayer(ui.Image image, {String? name}) {
+    name ??= tr.imageDefaultName;
     cancelStroke();
     final scale = math.min(1.0, math.min(width / image.width, height / image.height));
     final w = image.width * scale;
@@ -647,7 +649,7 @@ class DrawingDocument extends ChangeNotifier {
     _layers.insert(_active + 1, Layer(id: _nextId++, name: name, image: baked));
     _active++;
     _record(LayerOpEvent(LayerOp.addImage, name: name, image: image));
-    _say('Đã thêm ảnh thành lớp mới');
+    _say(tr.imageAddedAsLayer);
     notifyListeners();
   }
 
@@ -787,7 +789,7 @@ class DrawingDocument extends ChangeNotifier {
         setLayerBlendMode(i(0), BlendMode.values[i(1)]);
       case LayerOp.addImage:
         final image = e.image;
-        if (image != null) addImageLayer(image, name: e.name ?? 'Ảnh');
+        if (image != null) addImageLayer(image, name: e.name);
       case LayerOp.load:
         loadLayers(i(0), i(1), e.layers ?? const <LoadedLayer>[], activeIndex: i(2) < 0 ? null : i(2));
     }
@@ -897,7 +899,7 @@ class DrawingDocument extends ChangeNotifier {
     _stylusSeen = true;
     if (_fingerDrawing) {
       _fingerDrawing = false;
-      _say('Đã nhận Apple Pencil — ngón tay chỉ dùng cho cử chỉ');
+      _say(tr.pencilDetected);
       notifyListeners();
     }
   }

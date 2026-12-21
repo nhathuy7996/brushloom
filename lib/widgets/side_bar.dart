@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../models/brush.dart';
 import '../state/document.dart';
 import 'common.dart';
+import '../l10n/l10n.dart';
 
 /// Left bar like Procreate: brush size, opacity, undo, redo.
 class SideBar extends StatelessWidget {
@@ -47,19 +48,19 @@ class SideBar extends StatelessWidget {
               Text('${(s.opacity * 100).round()}%', style: label),
               const SizedBox(height: 10),
               IconButton(
-                tooltip: 'Hút màu (hoặc giữ một ngón tay trên canvas)',
+                tooltip: context.l10n.eyedropperHint,
                 isSelected: picking,
                 color: picking ? kAccent : null,
                 icon: const Icon(Icons.colorize),
                 onPressed: () => picking ? doc.leaveEyedropper() : doc.setTool(Tool.eyedropper),
               ),
               IconButton(
-                tooltip: 'Hoàn tác (chạm 2 ngón)',
+                tooltip: context.l10n.undoHint,
                 icon: const Icon(Icons.undo),
                 onPressed: doc.canUndo ? doc.undo : null,
               ),
               IconButton(
-                tooltip: 'Làm lại (chạm 3 ngón)',
+                tooltip: context.l10n.redoHint,
                 icon: const Icon(Icons.redo),
                 onPressed: doc.canRedo ? doc.redo : null,
               ),

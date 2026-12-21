@@ -2,7 +2,10 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mydraw/engine/stabilizer.dart';
+import 'package:mydraw/l10n/l10n.dart';
 import 'package:mydraw/screens/gallery_screen.dart';
+import 'package:mydraw/services/app_settings.dart';
 import 'package:mydraw/services/blob_store.dart';
 import 'package:mydraw/services/openraster.dart';
 import 'package:mydraw/services/project_store.dart';
@@ -10,8 +13,16 @@ import 'package:mydraw/state/document.dart';
 
 import 'openraster_test.dart' show alphaAt, rgba, square;
 
+Widget app(Widget home, {Locale locale = const Locale('vi')}) => MaterialApp(
+      locale: locale,
+      supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      home: home,
+    );
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  tearDown(() => tr = lookupAppLocalizations(const Locale('vi')));
 
   test('store lists newest first, renames, duplicates and deletes', () async {
     final store = ProjectStore(MemoryBlobStore());
@@ -103,12 +114,12 @@ void main() {
     tester.view.devicePixelRatio = 2;
     addTearDown(tester.view.reset);
     final store = ProjectStore(MemoryBlobStore());
-    await tester.pumpWidget(MaterialApp(home: GalleryScreen(store: store)));
+    await tester.pumpWidget(app(GalleryScreen(store: store)));
     await tester.pumpAndSettle();
     expect(find.text('Chưa có tác phẩm nào'), findsOneWidget);
 
     await store.create(name: 'Bầu trời', width: 2048, height: 1536);
-    await tester.pumpWidget(MaterialApp(home: GalleryScreen(key: UniqueKey(), store: store)));
+    await tester.pumpWidget(app(GalleryScreen(key: UniqueKey(), store: store)));
     await tester.pumpAndSettle();
     expect(find.text('Bầu trời'), findsOneWidget);
     expect(find.textContaining('2048×1536 · 1 lớp'), findsOneWidget);
@@ -124,5 +135,43 @@ void main() {
     await tester.pump();
     final create = tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Tạo'));
     expect(create.onPressed, isNull);
+  });
+
+  testWidgets('the gallery speaks English, and new names follow the language', (tester) async {
+    tester.view.physicalSize = const Size(2048, 1536);
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
+    tr = lookupAppLocalizations(const Locale('en'));
+    final store = ProjectStore(MemoryBlobStore());
+    await store.create(name: 'Sky', width: 2048, height: 1536);
+    await tester.pumpWidget(app(GalleryScreen(store: store), locale: const Locale('en')));
+    await tester.pumpAndSettle();
+    expect(find.text('Gallery'), findsOneWidget);
+    expect(find.text('Brushloom · 1 artwork'), findsOneWidget);
+    expect(find.textContaining('2048×1536 · 1 layer · Today'), findsOneWidget);
+    expect(await store.nextName(), 'Artwork 1');
+    expect(tr.copyOf('Sky'), 'Sky (copy)');
+  });
+
+  test('language and smoothing are remembered', () async {
+    final blobs = MemoryBlobStore();
+    final a = await AppSettings.load(blobs);
+    expect(a.languageCode, isNull, reason: 'follows the device by default');
+    a.setLanguage('en');
+    a.setSmoothing(const SmoothingSettings(streamLine: 0.7, motionFiltering: 0.4));
+    await Future<void>.delayed(const Duration(milliseconds: 700));
+    final b = await AppSettings.load(blobs);
+    expect(b.languageCode, 'en');
+    expect(b.smoothing, const SmoothingSettings(streamLine: 0.7, motionFiltering: 0.4));
+    expect(await ProjectStore(blobs).list(), isEmpty, reason: 'settings are not an artwork');
+  });
+
+  test('both languages have every string', () {
+    final en = lookupAppLocalizations(const Locale('en'));
+    final vi = lookupAppLocalizations(const Locale('vi'));
+    expect(en.galleryTitle, 'Gallery');
+    expect(vi.galleryTitle, 'Thư viện');
+    expect(en.cardDetails(10, 20, 3, 'x'), '10×20 · 3 layers · x');
+    expect(vi.timelapseInfo(1, 2, 2, '0:02'), '1 nét · video 2×2, 30 fps, dài 0:02');
   });
 }

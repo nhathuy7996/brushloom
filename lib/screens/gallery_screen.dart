@@ -12,14 +12,19 @@ import '../state/document.dart';
 import '../timelapse/timelapse_codec.dart';
 import '../widgets/dialogs.dart';
 import 'studio_screen.dart';
+import '../l10n/l10n.dart';
+import '../services/app_settings.dart';
 
 /// Home screen: every saved artwork, newest first. Open one to keep drawing,
 /// or start a new one / import a file.
 class GalleryScreen extends StatefulWidget {
-  const GalleryScreen({super.key, this.store});
+  const GalleryScreen({super.key, this.store, this.settings});
 
   /// Storage to use; the device's own when null (tests pass a memory one).
   final ProjectStore? store;
+
+  /// Language and smoothing preferences; in-memory defaults when null.
+  final AppSettings? settings;
 
   @override
   State<GalleryScreen> createState() => _GalleryScreenState();
@@ -27,6 +32,7 @@ class GalleryScreen extends StatefulWidget {
 
 class _GalleryScreenState extends State<GalleryScreen> {
   ProjectStore? _store;
+  late final AppSettings _settings = widget.settings ?? AppSettings.memory();
   List<ProjectInfo>? _projects;
   Object? _error;
 
@@ -69,7 +75,14 @@ class _GalleryScreenState extends State<GalleryScreen> {
       {OraDocument? initial, SavedTimelapse? timelapse, bool saveNow = false}) async {
     await Navigator.of(context).push(MaterialPageRoute<ProjectInfo>(
       builder: (_) =>
-          StudioScreen(store: _store!, project: info, initial: initial, timelapse: timelapse, saveNow: saveNow),
+          StudioScreen(
+        store: _store!,
+        settings: _settings,
+        project: info,
+        initial: initial,
+        timelapse: timelapse,
+        saveNow: saveNow,
+      ),
     ));
     await _reload();
   }
@@ -83,7 +96,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
       final bytes = await _store!.readOra(info.id);
       if (bytes != null) initial = await readOpenRaster(bytes);
     } catch (e) {
-      _snack('Không mở được "${info.name}": $e');
+      _snack(context.l10n.openFailed(info.name, '$e'));
       if (mounted) setState(() => _busyId = null);
       return;
     }
@@ -97,7 +110,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
     }
     if (!mounted) return;
     setState(() => _busyId = null);
-    if (timelapseLost) _snack('Không đọc được time-lapse cũ; time-lapse sẽ bắt đầu lại từ bức tranh hiện tại.');
+    if (timelapseLost) _snack(context.l10n.timelapseLost);
     await _openStudio(info, initial: initial, timelapse: timelapse);
   }
 
@@ -145,20 +158,20 @@ class _GalleryScreenState extends State<GalleryScreen> {
         case 'paste':
           final bytes = await readClipboardImage();
           if (bytes == null) {
-            _snack('Clipboard không có ảnh');
+            _snack(context.l10n.clipboardNoImage);
             break;
           }
-          await _importBytes(bytes, 'Ảnh dán.png');
+          await _importBytes(bytes, '${context.l10n.pastedImageName}.png');
       }
     } catch (e) {
-      _snack('Không nhập được file: $e');
+      _snack(context.l10n.importFailed('$e'));
     } finally {
       if (mounted) setState(() => _importing = false);
     }
   }
 
   Future<void> _rename(ProjectInfo info) async {
-    final name = await askName(context, title: 'Đổi tên tác phẩm', initial: info.name);
+    final name = await askName(context, title: context.l10n.renameArtwork, initial: info.name);
     if (name == null || name == info.name) return;
     await _store!.rename(info, name);
     await _reload();
@@ -167,13 +180,13 @@ class _GalleryScreenState extends State<GalleryScreen> {
   Future<void> _duplicate(ProjectInfo info) async {
     await _store!.duplicate(info);
     await _reload();
-    _snack('Đã nhân bản "${info.name}"');
+    if (mounted) _snack(context.l10n.duplicated(info.name));
   }
 
   Future<void> _share(ProjectInfo info, Rect origin) async {
     final bytes = await _store!.readOra(info.id);
     if (bytes == null) {
-      _snack('Tác phẩm này còn trống');
+      _snack(context.l10n.artworkEmpty);
       return;
     }
     await shareFile(bytes, mimeType: 'image/openraster', extension: 'ora', fileName: info.name, origin: origin);
@@ -182,12 +195,12 @@ class _GalleryScreenState extends State<GalleryScreen> {
   Future<void> _sharePng(ProjectInfo info, Rect origin) async {
     final bytes = await _store!.readOra(info.id);
     if (bytes == null) {
-      _snack('Tác phẩm này còn trống');
+      _snack(context.l10n.artworkEmpty);
       return;
     }
     final merged = mergedImageOf(bytes);
     if (merged == null) {
-      _snack('File thiếu ảnh gộp, hãy mở tác phẩm rồi xuất PNG');
+      _snack(context.l10n.noMergedImage);
       return;
     }
     await shareFile(merged, mimeType: 'image/png', extension: 'png', fileName: info.name, origin: origin);
@@ -197,14 +210,14 @@ class _GalleryScreenState extends State<GalleryScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text('Xoá "${info.name}"?'),
-        content: const Text('Tác phẩm, các lớp và time-lapse sẽ bị xoá vĩnh viễn khỏi máy, không khôi phục được.'),
+        title: Text(context.l10n.deleteTitle(info.name)),
+        content: Text(context.l10n.deleteBody),
         actions: <Widget>[
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Huỷ')),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(context.l10n.cancel)),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: Colors.redAccent),
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Xoá'),
+            child: Text(context.l10n.delete),
           ),
         ],
       ),
@@ -221,15 +234,21 @@ class _GalleryScreenState extends State<GalleryScreen> {
     final choice = await showMenu<String>(
       context: context,
       position: RelativeRect.fromRect(origin, Offset.zero & overlay.size),
-      items: const <PopupMenuEntry<String>>[
-        PopupMenuItem<String>(value: 'rename', child: ListTile(leading: Icon(Icons.edit_outlined), title: Text('Đổi tên'))),
-        PopupMenuItem<String>(value: 'duplicate', child: ListTile(leading: Icon(Icons.copy_outlined), title: Text('Nhân bản'))),
-        PopupMenuItem<String>(value: 'share', child: ListTile(leading: Icon(Icons.ios_share), title: Text('Chia sẻ .ora (nhiều lớp)'))),
-        PopupMenuItem<String>(value: 'png', child: ListTile(leading: Icon(Icons.image_outlined), title: Text('Chia sẻ PNG'))),
-        PopupMenuDivider(),
+      items: <PopupMenuEntry<String>>[
+        PopupMenuItem<String>(
+            value: 'rename', child: ListTile(leading: const Icon(Icons.edit_outlined), title: Text(context.l10n.rename))),
+        PopupMenuItem<String>(
+            value: 'duplicate',
+            child: ListTile(leading: const Icon(Icons.copy_outlined), title: Text(context.l10n.duplicate))),
+        PopupMenuItem<String>(
+            value: 'share', child: ListTile(leading: const Icon(Icons.ios_share), title: Text(context.l10n.shareOra))),
+        PopupMenuItem<String>(
+            value: 'png', child: ListTile(leading: const Icon(Icons.image_outlined), title: Text(context.l10n.sharePng))),
+        const PopupMenuDivider(),
         PopupMenuItem<String>(
           value: 'delete',
-          child: ListTile(leading: Icon(Icons.delete_outline, color: Colors.redAccent), title: Text('Xoá')),
+          child: ListTile(
+              leading: const Icon(Icons.delete_outline, color: Colors.redAccent), title: Text(context.l10n.delete)),
         ),
       ],
     );
@@ -247,14 +266,14 @@ class _GalleryScreenState extends State<GalleryScreen> {
           await _delete(info);
       }
     } catch (e) {
-      _snack('Lỗi: $e');
+      _snack(context.l10n.errorGeneric('$e'));
     }
   }
 
   static String _baseName(String file) {
     final dot = file.lastIndexOf('.');
     final base = (dot > 0 ? file.substring(0, dot) : file).trim();
-    return base.isEmpty ? 'Ảnh' : base;
+    return base.isEmpty ? tr.imageDefaultName : base;
   }
 
   // ================================================================== build
@@ -278,7 +297,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
                 _header(projects),
                 Expanded(
                   child: _error != null
-                      ? Center(child: Text('Không mở được kho tác phẩm: $_error'))
+                      ? Center(child: Text(context.l10n.storeOpenFailed('$_error')))
                       : projects == null
                           ? const Center(child: CircularProgressIndicator())
                           : projects.isEmpty
@@ -302,14 +321,15 @@ class _GalleryScreenState extends State<GalleryScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                const Text('Thư viện', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w700)),
+                Text(context.l10n.galleryTitle, style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w700)),
                 Text(
-                  projects == null ? 'Brushloom' : 'Brushloom · ${projects.length} tác phẩm',
+                  projects == null ? 'Brushloom' : context.l10n.galleryCount(projects.length),
                   style: const TextStyle(color: Colors.white54),
                 ),
               ],
             ),
           ),
+          _languageButton(),
           if (_importing)
             const Padding(
               padding: EdgeInsets.only(right: 12),
@@ -317,27 +337,32 @@ class _GalleryScreenState extends State<GalleryScreen> {
             ),
           PopupMenuButton<String>(
             enabled: _store != null && !_blocked,
-            tooltip: 'Nhập',
+            tooltip: context.l10n.importButton,
             onSelected: _import,
-            itemBuilder: (context) => const <PopupMenuEntry<String>>[
+            itemBuilder: (context) => <PopupMenuEntry<String>>[
               PopupMenuItem<String>(
                 value: 'file',
-                child: ListTile(leading: Icon(Icons.folder_open), title: Text('Từ Tệp (.ora nhiều lớp / ảnh)')),
+                child: ListTile(leading: const Icon(Icons.folder_open), title: Text(context.l10n.importFromFiles)),
               ),
               PopupMenuItem<String>(
                 value: 'photo',
-                child: ListTile(leading: Icon(Icons.photo_library_outlined), title: Text('Từ thư viện ảnh')),
+                child: ListTile(
+                    leading: const Icon(Icons.photo_library_outlined), title: Text(context.l10n.importFromPhotos)),
               ),
               PopupMenuItem<String>(
                 value: 'paste',
-                child: ListTile(leading: Icon(Icons.content_paste), title: Text('Dán ảnh từ clipboard')),
+                child: ListTile(leading: const Icon(Icons.content_paste), title: Text(context.l10n.pasteFromClipboard)),
               ),
             ],
-            child: const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
-                children: <Widget>[Icon(Icons.file_download_outlined), SizedBox(width: 6), Text('Nhập')],
+                children: <Widget>[
+                  const Icon(Icons.file_download_outlined),
+                  const SizedBox(width: 6),
+                  Text(context.l10n.importButton),
+                ],
               ),
             ),
           ),
@@ -345,10 +370,36 @@ class _GalleryScreenState extends State<GalleryScreen> {
           FilledButton.icon(
             onPressed: _store == null || _blocked ? null : _create,
             icon: const Icon(Icons.add),
-            label: const Text('Tác phẩm mới'),
+            label: Text(context.l10n.newArtwork),
           ),
         ],
       ),
+    );
+  }
+
+  Widget _languageButton() {
+    final current = _settings.languageCode;
+    PopupMenuItem<String> item(String value, String label) => PopupMenuItem<String>(
+          value: value,
+          child: Row(
+            children: <Widget>[
+              SizedBox(width: 28, child: (current ?? 'system') == value ? const Icon(Icons.check, size: 18) : null),
+              Text(label),
+            ],
+          ),
+        );
+    return PopupMenuButton<String>(
+      tooltip: context.l10n.language,
+      icon: const Icon(Icons.translate),
+      onSelected: (v) => _settings.setLanguage(v == 'system' ? null : v),
+      itemBuilder: (context) => <PopupMenuEntry<String>>[
+        item('system', context.l10n.languageSystem),
+        const PopupMenuDivider(),
+        // Each language in its own words, so it can be found when the UI is
+        // in the other one.
+        item('vi', 'Tiếng Việt'),
+        item('en', 'English'),
+      ],
     );
   }
 
@@ -359,14 +410,14 @@ class _GalleryScreenState extends State<GalleryScreen> {
         children: <Widget>[
           const Icon(Icons.brush_outlined, size: 64, color: Colors.white24),
           const SizedBox(height: 16),
-          const Text('Chưa có tác phẩm nào', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
+          Text(context.l10n.emptyTitle, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
           const SizedBox(height: 6),
-          const Text('Tạo canvas mới hoặc nhập file .ora / ảnh để bắt đầu.', style: TextStyle(color: Colors.white54)),
+          Text(context.l10n.emptyHint, style: const TextStyle(color: Colors.white54)),
           const SizedBox(height: 20),
           FilledButton.icon(
             onPressed: _store == null ? null : _create,
             icon: const Icon(Icons.add),
-            label: const Text('Tạo tác phẩm đầu tiên'),
+            label: Text(context.l10n.createFirst),
           ),
         ],
       ),
@@ -415,14 +466,14 @@ class _ProjectCard extends StatelessWidget {
   final VoidCallback onOpen;
   final ValueChanged<Offset> onMenu;
 
-  static String _when(DateTime t) {
+  static String _when(AppLocalizations l, DateTime t) {
     final now = DateTime.now();
     String two(int v) => v.toString().padLeft(2, '0');
     final time = '${two(t.hour)}:${two(t.minute)}';
     final today = DateTime(now.year, now.month, now.day);
     final day = DateTime(t.year, t.month, t.day);
-    if (day == today) return 'Hôm nay $time';
-    if (day == today.subtract(const Duration(days: 1))) return 'Hôm qua $time';
+    if (day == today) return l.today(time);
+    if (day == today.subtract(const Duration(days: 1))) return l.yesterday(time);
     return '${two(t.day)}/${two(t.month)}/${t.year}';
   }
 
@@ -493,7 +544,7 @@ class _ProjectCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      '${info.width}×${info.height} · ${info.layerCount} lớp · ${_when(info.modified)}',
+                      context.l10n.cardDetails(info.width, info.height, info.layerCount, _when(context.l10n, info.modified)),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(color: Colors.white54, fontSize: 12),
@@ -503,7 +554,7 @@ class _ProjectCard extends StatelessWidget {
               ),
               Builder(
                 builder: (context) => IconButton(
-                  tooltip: 'Tuỳ chọn',
+                  tooltip: context.l10n.moreOptions,
                   icon: const Icon(Icons.more_horiz, color: Colors.white70),
                   onPressed: () {
                     final box = context.findRenderObject()! as RenderBox;
@@ -558,10 +609,10 @@ class _NewArtworkDialogState extends State<_NewArtworkDialog> {
     final long = math.min(kMaxCanvasEdge, math.max(px.width, px.height).round());
     final short = math.min(kMaxCanvasEdge, math.min(px.width, px.height).round());
     return <_Preset>[
-      _Preset('Màn hình (ngang)', long, short),
-      _Preset('Màn hình (dọc)', short, long),
-      const _Preset('Vuông', 2048, 2048),
-      const _Preset('4:3 ngang', 2048, 1536),
+      _Preset(context.l10n.presetScreenLandscape, long, short),
+      _Preset(context.l10n.presetScreenPortrait, short, long),
+      _Preset(context.l10n.presetSquare, 2048, 2048),
+      _Preset(context.l10n.preset43, 2048, 1536),
       const _Preset('Full HD', 1920, 1080),
       const _Preset('4K', 3840, 2160),
       const _Preset('A4 · 300 dpi', 2480, 3508),
@@ -598,7 +649,7 @@ class _NewArtworkDialogState extends State<_NewArtworkDialog> {
         );
 
     return AlertDialog(
-      title: const Text('Tác phẩm mới'),
+      title: Text(context.l10n.newArtwork),
       content: SizedBox(
         width: 460,
         child: SingleChildScrollView(
@@ -609,11 +660,11 @@ class _NewArtworkDialogState extends State<_NewArtworkDialog> {
               TextField(
                 controller: _name,
                 maxLength: 60,
-                decoration: const InputDecoration(labelText: 'Tên'),
+                decoration: InputDecoration(labelText: context.l10n.nameLabel),
                 onChanged: (_) => setState(() {}),
               ),
               const SizedBox(height: 8),
-              const Text('Kích thước canvas (px)', style: TextStyle(color: Colors.white70)),
+              Text(context.l10n.canvasSize, style: const TextStyle(color: Colors.white70)),
               const SizedBox(height: 8),
               Wrap(
                 spacing: 8,
@@ -622,7 +673,7 @@ class _NewArtworkDialogState extends State<_NewArtworkDialog> {
                   for (var i = 0; i < presets.length; i++)
                     option(i, presets[i].label, '${presets[i].width}×${presets[i].height}'),
                   ChoiceChip(
-                    label: const Text('Tự chọn'),
+                    label: Text(context.l10n.custom),
                     selected: custom,
                     onSelected: (_) => setState(() => _selected = presets.length),
                   ),
@@ -632,14 +683,14 @@ class _NewArtworkDialogState extends State<_NewArtworkDialog> {
                 const SizedBox(height: 14),
                 Row(
                   children: <Widget>[
-                    Expanded(child: _numberField(_w, 'Rộng')),
+                    Expanded(child: _numberField(_w, context.l10n.widthLabel)),
                     const Padding(padding: EdgeInsets.symmetric(horizontal: 10), child: Text('×')),
-                    Expanded(child: _numberField(_h, 'Cao')),
+                    Expanded(child: _numberField(_h, context.l10n.heightLabel)),
                   ],
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  'Mỗi cạnh từ $_minEdge đến $kMaxCanvasEdge px.',
+                  context.l10n.edgeRange(_minEdge, kMaxCanvasEdge),
                   style: TextStyle(color: size == null ? Colors.orangeAccent : Colors.white54, fontSize: 12),
                 ),
               ],
@@ -648,10 +699,10 @@ class _NewArtworkDialogState extends State<_NewArtworkDialog> {
         ),
       ),
       actions: <Widget>[
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Huỷ')),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(context.l10n.cancel)),
         FilledButton(
           onPressed: valid ? () => Navigator.pop(context, _NewArtwork(name, size.$1, size.$2)) : null,
-          child: const Text('Tạo'),
+          child: Text(context.l10n.create),
         ),
       ],
     );

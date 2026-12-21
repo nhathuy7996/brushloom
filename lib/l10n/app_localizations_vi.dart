@@ -1,0 +1,602 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Vietnamese (`vi`).
+class AppLocalizationsVi extends AppLocalizations {
+  AppLocalizationsVi([String locale = 'vi']) : super(locale);
+
+  @override
+  String get language => 'Ngôn ngữ';
+
+  @override
+  String get languageSystem => 'Theo thiết bị';
+
+  @override
+  String get galleryTitle => 'Thư viện';
+
+  @override
+  String galleryCount(int count) {
+    return 'Brushloom · $count tác phẩm';
+  }
+
+  @override
+  String get importButton => 'Nhập';
+
+  @override
+  String get importFromFiles => 'Từ Tệp (.ora nhiều lớp / ảnh)';
+
+  @override
+  String get importFromPhotos => 'Từ thư viện ảnh';
+
+  @override
+  String get pasteFromClipboard => 'Dán ảnh từ clipboard';
+
+  @override
+  String get newArtwork => 'Tác phẩm mới';
+
+  @override
+  String get emptyTitle => 'Chưa có tác phẩm nào';
+
+  @override
+  String get emptyHint =>
+      'Tạo canvas mới hoặc nhập file .ora / ảnh để bắt đầu.';
+
+  @override
+  String get createFirst => 'Tạo tác phẩm đầu tiên';
+
+  @override
+  String storeOpenFailed(String error) {
+    return 'Không mở được kho tác phẩm: $error';
+  }
+
+  @override
+  String openFailed(String name, String error) {
+    return 'Không mở được \"$name\": $error';
+  }
+
+  @override
+  String get timelapseLost =>
+      'Không đọc được time-lapse cũ; time-lapse sẽ bắt đầu lại từ bức tranh hiện tại.';
+
+  @override
+  String get clipboardNoImage => 'Clipboard không có ảnh';
+
+  @override
+  String get pastedImageName => 'Ảnh dán';
+
+  @override
+  String importFailed(String error) {
+    return 'Không nhập được file: $error';
+  }
+
+  @override
+  String get renameArtwork => 'Đổi tên tác phẩm';
+
+  @override
+  String duplicated(String name) {
+    return 'Đã nhân bản \"$name\"';
+  }
+
+  @override
+  String get artworkEmpty => 'Tác phẩm này còn trống';
+
+  @override
+  String get noMergedImage =>
+      'File thiếu ảnh gộp, hãy mở tác phẩm rồi xuất PNG';
+
+  @override
+  String deleteTitle(String name) {
+    return 'Xoá \"$name\"?';
+  }
+
+  @override
+  String get deleteBody =>
+      'Tác phẩm, các lớp và time-lapse sẽ bị xoá vĩnh viễn khỏi máy, không khôi phục được.';
+
+  @override
+  String get cancel => 'Huỷ';
+
+  @override
+  String get delete => 'Xoá';
+
+  @override
+  String get rename => 'Đổi tên';
+
+  @override
+  String get duplicate => 'Nhân bản';
+
+  @override
+  String get shareOra => 'Chia sẻ .ora (nhiều lớp)';
+
+  @override
+  String get sharePng => 'Chia sẻ PNG';
+
+  @override
+  String errorGeneric(String error) {
+    return 'Lỗi: $error';
+  }
+
+  @override
+  String get imageDefaultName => 'Ảnh';
+
+  @override
+  String today(String time) {
+    return 'Hôm nay $time';
+  }
+
+  @override
+  String yesterday(String time) {
+    return 'Hôm qua $time';
+  }
+
+  @override
+  String cardDetails(int width, int height, int layers, String when) {
+    return '$width×$height · $layers lớp · $when';
+  }
+
+  @override
+  String get moreOptions => 'Tuỳ chọn';
+
+  @override
+  String get presetScreenLandscape => 'Màn hình (ngang)';
+
+  @override
+  String get presetScreenPortrait => 'Màn hình (dọc)';
+
+  @override
+  String get presetSquare => 'Vuông';
+
+  @override
+  String get preset43 => '4:3 ngang';
+
+  @override
+  String get nameLabel => 'Tên';
+
+  @override
+  String get canvasSize => 'Kích thước canvas (px)';
+
+  @override
+  String get custom => 'Tự chọn';
+
+  @override
+  String get widthLabel => 'Rộng';
+
+  @override
+  String get heightLabel => 'Cao';
+
+  @override
+  String edgeRange(int min, int max) {
+    return 'Mỗi cạnh từ $min đến $max px.';
+  }
+
+  @override
+  String get create => 'Tạo';
+
+  @override
+  String get untitled => 'Không tên';
+
+  @override
+  String artworkNumber(int n) {
+    return 'Tác phẩm $n';
+  }
+
+  @override
+  String copyOf(String name) {
+    return '$name (bản sao)';
+  }
+
+  @override
+  String get artworkNameHint => 'Tên tác phẩm';
+
+  @override
+  String get save => 'Lưu';
+
+  @override
+  String saveFailed(String error) {
+    return 'Không lưu được tác phẩm: $error';
+  }
+
+  @override
+  String get notSavedTitle => 'Chưa lưu được';
+
+  @override
+  String get notSavedBody =>
+      'Thay đổi mới nhất chưa được lưu. Vẫn quay về thư viện?';
+
+  @override
+  String get stay => 'Ở lại';
+
+  @override
+  String get discardChanges => 'Bỏ thay đổi';
+
+  @override
+  String renameFailed(String error) {
+    return 'Không đổi tên được: $error';
+  }
+
+  @override
+  String exportImageFailed(String error) {
+    return 'Không xuất được ảnh: $error';
+  }
+
+  @override
+  String readImageFailed(String error) {
+    return 'Không đọc được ảnh: $error';
+  }
+
+  @override
+  String get clipboardWebHint =>
+      'Không đọc được clipboard. Trên web hãy bấm ⌘V / Ctrl+V khi đang ở canvas.';
+
+  @override
+  String openImageFailed(String error) {
+    return 'Không mở được ảnh: $error';
+  }
+
+  @override
+  String get oraOpensInGallery =>
+      'File .ora mở thành tác phẩm riêng: về Thư viện → Nhập.';
+
+  @override
+  String openFileFailed(String error) {
+    return 'Không mở được file: $error';
+  }
+
+  @override
+  String saveOraFailed(String error) {
+    return 'Không lưu được file .ora: $error';
+  }
+
+  @override
+  String get renderFailed => 'không tạo được ảnh';
+
+  @override
+  String get menuImportPhoto => 'Nhập ảnh từ thư viện';
+
+  @override
+  String get menuImportFile => 'Nhập ảnh từ Tệp';
+
+  @override
+  String get menuShareOra => 'Chia sẻ file nhiều lớp (.ora)';
+
+  @override
+  String get exportPng => 'Xuất PNG';
+
+  @override
+  String get exportPngTransparent => 'Xuất PNG (nền trong suốt)';
+
+  @override
+  String get menuTimelapse => 'Time-lapse (xem / xuất video)';
+
+  @override
+  String get fitScreen => 'Vừa màn hình';
+
+  @override
+  String get lastSaveFailed => 'Lần lưu gần nhất bị lỗi, sẽ thử lại';
+
+  @override
+  String get toolBrushHint => 'Bút (chạm lần nữa để chọn loại bút)';
+
+  @override
+  String get toolEraser => 'Tẩy';
+
+  @override
+  String get toolFill => 'Đổ màu';
+
+  @override
+  String get layers => 'Lớp';
+
+  @override
+  String get undoDone => 'Hoàn tác';
+
+  @override
+  String get redoDone => 'Làm lại';
+
+  @override
+  String get layerHiddenDraw => 'Lớp đang bị ẩn — bật hiển thị để vẽ';
+
+  @override
+  String get layerHiddenFill => 'Lớp đang bị ẩn — bật hiển thị để đổ màu';
+
+  @override
+  String get imageAddedAsLayer => 'Đã thêm ảnh thành lớp mới';
+
+  @override
+  String get pencilDetected =>
+      'Đã nhận Apple Pencil — ngón tay chỉ dùng cho cử chỉ';
+
+  @override
+  String layerNumber(int n) {
+    return 'Lớp $n';
+  }
+
+  @override
+  String get oraInvalid => 'File không phải OpenRaster (.ora) hợp lệ';
+
+  @override
+  String get oraNoStack => 'Thiếu stack.xml trong file .ora';
+
+  @override
+  String get oraNoSize => 'stack.xml không có kích thước canvas';
+
+  @override
+  String get oraNoLayers => 'File .ora không có lớp nào';
+
+  @override
+  String timelapseBroken(String reason) {
+    return 'Time-lapse hỏng: $reason';
+  }
+
+  @override
+  String get tlBadFormat => 'sai định dạng';
+
+  @override
+  String get tlNewerVersion => 'phiên bản mới hơn app';
+
+  @override
+  String get tlUnknownOp => 'thao tác lạ';
+
+  @override
+  String get tlLayerNoImage => 'lớp thiếu ảnh';
+
+  @override
+  String tlUnknownEvent(int tag) {
+    return 'sự kiện lạ $tag';
+  }
+
+  @override
+  String get tlTruncated => 'file bị cắt ngang';
+
+  @override
+  String get tlSlow =>
+      'Máy xử lý không kịp nên video có thể dài hơn dự kiến một chút.';
+
+  @override
+  String videoExported(String format, String size) {
+    return 'Đã xuất video $format ($size MB)';
+  }
+
+  @override
+  String timelapseFailed(String error) {
+    return 'Lỗi khi tạo time-lapse: $error';
+  }
+
+  @override
+  String get noStrokesYet => 'Chưa có nét vẽ nào để dựng time-lapse.';
+
+  @override
+  String mode30s(String duration) {
+    return '30 giây ($duration)';
+  }
+
+  @override
+  String modeFull(String duration) {
+    return 'Đầy đủ ($duration)';
+  }
+
+  @override
+  String timelapseInfo(int strokes, int width, int height, String duration) {
+    return '$strokes nét · video $width×$height, 30 fps, dài $duration';
+  }
+
+  @override
+  String hiddenLayersInfo(int count) {
+    return '$count lớp ẩn khỏi time-lapse';
+  }
+
+  @override
+  String get cancelExport => 'Huỷ xuất';
+
+  @override
+  String get stop => 'Dừng';
+
+  @override
+  String get play => 'Xem';
+
+  @override
+  String get exportRealtimeHint =>
+      'Ghi theo thời gian thực, mất khoảng bằng độ dài video';
+
+  @override
+  String get exportNativeHint =>
+      'Mã hoá H.264 MP4 ngay trên iPad, nhanh hơn độ dài video';
+
+  @override
+  String get packaging => 'Đang đóng gói…';
+
+  @override
+  String get exportVideo => 'Xuất video';
+
+  @override
+  String get videoUnsupportedNative =>
+      'Xuất video hiện có trên iPad và bản web.';
+
+  @override
+  String get videoUnsupportedDevice => 'Thiết bị này chưa hỗ trợ xuất video.';
+
+  @override
+  String get videoUnsupportedBrowser =>
+      'Trình duyệt này không hỗ trợ ghi video (MediaRecorder).';
+
+  @override
+  String get videoCreateFailed => 'Không tạo được video';
+
+  @override
+  String get eraserTitle => 'Tẩy — kiểu đầu tẩy';
+
+  @override
+  String get brushLibrary => 'Thư viện bút';
+
+  @override
+  String get fingerDrawing => 'Vẽ bằng ngón tay';
+
+  @override
+  String get fingerDrawingHint =>
+      'Tắt khi dùng Apple Pencil để chống chạm lòng bàn tay';
+
+  @override
+  String get fillHint =>
+      'Chạm vào vùng kín để đổ màu vào lớp đang chọn. Vùng được xác định theo tất cả các lớp đang hiển thị.';
+
+  @override
+  String fillTolerance(int percent) {
+    return 'Ngưỡng màu: $percent%';
+  }
+
+  @override
+  String get smoothingTitle => 'Làm mượt nét';
+
+  @override
+  String get presetOff => 'Tắt';
+
+  @override
+  String get presetLight => 'Nhẹ';
+
+  @override
+  String get presetLineArt => 'Line art';
+
+  @override
+  String get presetVerySmooth => 'Rất mượt';
+
+  @override
+  String get streamLine => 'StreamLine';
+
+  @override
+  String get streamLineHint =>
+      'Nét đi theo bút như kéo bằng sợi dây, tự bắt kịp khi nhấc bút. Khử gợn nhỏ.';
+
+  @override
+  String get stabilization => 'Ổn định';
+
+  @override
+  String get stabilizationHint =>
+      'Lấy trung bình nét, càng vẽ nhanh càng mạnh: kéo nhanh ra đường thẳng, cong đều.';
+
+  @override
+  String get motionFiltering => 'Lọc rung';
+
+  @override
+  String get motionFilteringHint =>
+      'Cắt rung tay ở mọi tốc độ mà không làm nét nhanh bị trễ.';
+
+  @override
+  String get expression => 'Biểu cảm';
+
+  @override
+  String get expressionHint =>
+      'Đi kèm Lọc rung: giữ lại các nét vẩy nhanh cho sinh động.';
+
+  @override
+  String get brushPen => 'Bút mực';
+
+  @override
+  String get brushPencil => 'Bút chì';
+
+  @override
+  String get brushMarker => 'Bút dạ';
+
+  @override
+  String get brushAirbrush => 'Phun sơn';
+
+  @override
+  String get brushCalligraphy => 'Thư pháp';
+
+  @override
+  String get blendNormal => 'Bình thường';
+
+  @override
+  String get blendMultiply => 'Nhân (Multiply)';
+
+  @override
+  String get blendDarken => 'Tối hơn (Darken)';
+
+  @override
+  String get blendColorBurn => 'Đốt màu (Color Burn)';
+
+  @override
+  String get blendScreen => 'Phủ sáng (Screen)';
+
+  @override
+  String get blendLighten => 'Sáng hơn (Lighten)';
+
+  @override
+  String get blendColorDodge => 'Né màu (Color Dodge)';
+
+  @override
+  String get blendAdd => 'Cộng (Add)';
+
+  @override
+  String get blendOverlay => 'Lớp phủ (Overlay)';
+
+  @override
+  String get blendSoftLight => 'Ánh sáng dịu (Soft Light)';
+
+  @override
+  String get blendHardLight => 'Ánh sáng gắt (Hard Light)';
+
+  @override
+  String get blendDifference => 'Hiệu (Difference)';
+
+  @override
+  String get blendExclusion => 'Loại trừ (Exclusion)';
+
+  @override
+  String get blendHue => 'Sắc độ (Hue)';
+
+  @override
+  String get blendSaturation => 'Bão hoà (Saturation)';
+
+  @override
+  String get blendColor => 'Màu (Color)';
+
+  @override
+  String get blendLuminosity => 'Độ sáng (Luminosity)';
+
+  @override
+  String get colorTitle => 'Màu sắc';
+
+  @override
+  String get recentColors => 'Gần đây';
+
+  @override
+  String get palette => 'Bảng màu';
+
+  @override
+  String get addLayer => 'Thêm lớp';
+
+  @override
+  String layerOpacity(String name, int percent) {
+    return 'Độ mờ \"$name\": $percent%';
+  }
+
+  @override
+  String get blend => 'Hoà trộn';
+
+  @override
+  String get hideFromTimelapse => 'Ẩn khỏi time-lapse';
+
+  @override
+  String get hideFromTimelapseHint =>
+      'Vẫn thấy khi vẽ, nhưng không xuất hiện trong video (vd. lớp phác thảo)';
+
+  @override
+  String get mergeDown => 'Gộp xuống';
+
+  @override
+  String get clearLayer => 'Xoá nội dung';
+
+  @override
+  String get deleteLayer => 'Xoá lớp';
+
+  @override
+  String get eyedropperHint => 'Hút màu (hoặc giữ một ngón tay trên canvas)';
+
+  @override
+  String get undoHint => 'Hoàn tác (chạm 2 ngón)';
+
+  @override
+  String get redoHint => 'Làm lại (chạm 3 ngón)';
+}

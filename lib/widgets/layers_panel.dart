@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/brush.dart';
 import '../state/document.dart';
 import 'common.dart';
+import '../l10n/l10n.dart';
 
 /// Layer list (top of the list = top of the stack). Drag the handle to reorder.
 class LayersPanel extends StatelessWidget {
@@ -25,9 +26,9 @@ class LayersPanel extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
               PanelTitle(
-                'Lớp',
+                context.l10n.layers,
                 trailing: IconButton(
-                  tooltip: 'Thêm lớp',
+                  tooltip: context.l10n.addLayer,
                   icon: const Icon(Icons.add),
                   onPressed: doc.addLayer,
                 ),
@@ -55,7 +56,7 @@ class LayersPanel extends StatelessWidget {
                 ),
               ),
               const Divider(height: 20),
-              Text('Độ mờ "${active.name}": ${(active.opacity * 100).round()}%'),
+              Text(context.l10n.layerOpacity(active.name, (active.opacity * 100).round())),
               Slider(
                 value: active.opacity,
                 onChangeStart: (_) => doc.beginLayerOpacityChange(),
@@ -63,7 +64,7 @@ class LayersPanel extends StatelessWidget {
               ),
               Row(
                 children: <Widget>[
-                  const Text('Hoà trộn'),
+                  Text(context.l10n.blend),
                   const SizedBox(width: 12),
                   Expanded(
                     child: DropdownButton<BlendMode>(
@@ -71,8 +72,8 @@ class LayersPanel extends StatelessWidget {
                       value: active.blendMode,
                       menuMaxHeight: 420,
                       items: <DropdownMenuItem<BlendMode>>[
-                        for (final (mode, label) in kLayerBlendModes)
-                          DropdownMenuItem<BlendMode>(value: mode, child: Text(label)),
+                        for (final mode in kLayerBlendModes)
+                          DropdownMenuItem<BlendMode>(value: mode, child: Text(blendModeLabel(mode))),
                       ],
                       onChanged: (m) {
                         if (m != null) doc.setLayerBlendMode(doc.activeIndex, m);
@@ -85,22 +86,22 @@ class LayersPanel extends StatelessWidget {
                 contentPadding: EdgeInsets.zero,
                 dense: true,
                 secondary: const Icon(Icons.videocam_off_outlined),
-                title: const Text('Ẩn khỏi time-lapse'),
-                subtitle: const Text('Vẫn thấy khi vẽ, nhưng không xuất hiện trong video (vd. lớp phác thảo)'),
+                title: Text(context.l10n.hideFromTimelapse),
+                subtitle: Text(context.l10n.hideFromTimelapseHint),
                 value: doc.isHiddenInTimelapse(active),
                 onChanged: (v) => doc.setHiddenInTimelapse(doc.activeIndex, v),
               ),
               Wrap(
                 spacing: 2,
                 children: <Widget>[
-                  _Action(Icons.copy, 'Nhân bản', () => doc.duplicateLayer(doc.activeIndex)),
+                  _Action(Icons.copy, context.l10n.duplicate, () => doc.duplicateLayer(doc.activeIndex)),
                   _Action(
                     Icons.vertical_align_bottom,
-                    'Gộp xuống',
+                    context.l10n.mergeDown,
                     doc.activeIndex > 0 ? () => doc.mergeDown(doc.activeIndex) : null,
                   ),
-                  _Action(Icons.layers_clear, 'Xoá nội dung', () => doc.clearLayer(doc.activeIndex)),
-                  _Action(Icons.delete_outline, 'Xoá lớp', () => doc.deleteLayer(doc.activeIndex)),
+                  _Action(Icons.layers_clear, context.l10n.clearLayer, () => doc.clearLayer(doc.activeIndex)),
+                  _Action(Icons.delete_outline, context.l10n.deleteLayer, () => doc.deleteLayer(doc.activeIndex)),
                 ],
               ),
             ],
@@ -186,9 +187,9 @@ class _LayerTile extends StatelessWidget {
                   ),
                 ),
                 if (hiddenInTimelapse)
-                  const Tooltip(
-                    message: 'Ẩn khỏi time-lapse',
-                    child: Icon(Icons.videocam_off_outlined, size: 18, color: Colors.amberAccent),
+                  Tooltip(
+                    message: context.l10n.hideFromTimelapse,
+                    child: const Icon(Icons.videocam_off_outlined, size: 18, color: Colors.amberAccent),
                   ),
                 IconButton(
                   icon: Icon(layer.visible ? Icons.visibility : Icons.visibility_off, size: 20),

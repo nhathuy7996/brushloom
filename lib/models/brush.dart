@@ -1,47 +1,69 @@
 import 'package:flutter/material.dart';
+import '../l10n/l10n.dart';
 
 /// The active tool on the canvas.
 enum Tool { brush, eraser, fill, eyedropper }
 
-/// Layer blend modes offered in the layers panel, with Vietnamese labels.
-const List<(BlendMode, String)> kLayerBlendModes = <(BlendMode, String)>[
-  (BlendMode.srcOver, 'Bình thường'),
-  (BlendMode.multiply, 'Nhân (Multiply)'),
-  (BlendMode.darken, 'Tối hơn (Darken)'),
-  (BlendMode.colorBurn, 'Đốt màu (Color Burn)'),
-  (BlendMode.screen, 'Phủ sáng (Screen)'),
-  (BlendMode.lighten, 'Sáng hơn (Lighten)'),
-  (BlendMode.colorDodge, 'Né màu (Color Dodge)'),
-  (BlendMode.plus, 'Cộng (Add)'),
-  (BlendMode.overlay, 'Lớp phủ (Overlay)'),
-  (BlendMode.softLight, 'Ánh sáng dịu (Soft Light)'),
-  (BlendMode.hardLight, 'Ánh sáng gắt (Hard Light)'),
-  (BlendMode.difference, 'Hiệu (Difference)'),
-  (BlendMode.exclusion, 'Loại trừ (Exclusion)'),
-  (BlendMode.hue, 'Sắc độ (Hue)'),
-  (BlendMode.saturation, 'Bão hoà (Saturation)'),
-  (BlendMode.color, 'Màu (Color)'),
-  (BlendMode.luminosity, 'Độ sáng (Luminosity)'),
+/// Layer blend modes offered in the layers panel, in menu order.
+const List<BlendMode> kLayerBlendModes = <BlendMode>[
+  BlendMode.srcOver,
+  BlendMode.multiply,
+  BlendMode.darken,
+  BlendMode.colorBurn,
+  BlendMode.screen,
+  BlendMode.lighten,
+  BlendMode.colorDodge,
+  BlendMode.plus,
+  BlendMode.overlay,
+  BlendMode.softLight,
+  BlendMode.hardLight,
+  BlendMode.difference,
+  BlendMode.exclusion,
+  BlendMode.hue,
+  BlendMode.saturation,
+  BlendMode.color,
+  BlendMode.luminosity,
 ];
 
-String blendModeLabel(BlendMode mode) {
-  for (final (m, label) in kLayerBlendModes) {
-    if (m == mode) return label;
-  }
-  return mode.name;
-}
+String blendModeLabel(BlendMode mode) => switch (mode) {
+      BlendMode.srcOver => tr.blendNormal,
+      BlendMode.multiply => tr.blendMultiply,
+      BlendMode.darken => tr.blendDarken,
+      BlendMode.colorBurn => tr.blendColorBurn,
+      BlendMode.screen => tr.blendScreen,
+      BlendMode.lighten => tr.blendLighten,
+      BlendMode.colorDodge => tr.blendColorDodge,
+      BlendMode.plus => tr.blendAdd,
+      BlendMode.overlay => tr.blendOverlay,
+      BlendMode.softLight => tr.blendSoftLight,
+      BlendMode.hardLight => tr.blendHardLight,
+      BlendMode.difference => tr.blendDifference,
+      BlendMode.exclusion => tr.blendExclusion,
+      BlendMode.hue => tr.blendHue,
+      BlendMode.saturation => tr.blendSaturation,
+      BlendMode.color => tr.blendColor,
+      BlendMode.luminosity => tr.blendLuminosity,
+      _ => mode.name,
+    };
 
 /// Brush shapes. Each one is rendered differently by `StrokeRenderer`.
 enum BrushType {
-  pen('Bút mực', Icons.edit),
-  pencil('Bút chì', Icons.create_outlined),
-  marker('Bút dạ', Icons.brush),
-  airbrush('Phun sơn', Icons.blur_on),
-  calligraphy('Thư pháp', Icons.history_edu);
+  pen(Icons.edit),
+  pencil(Icons.create_outlined),
+  marker(Icons.brush),
+  airbrush(Icons.blur_on),
+  calligraphy(Icons.history_edu);
 
-  const BrushType(this.label, this.icon);
-  final String label;
+  const BrushType(this.icon);
   final IconData icon;
+
+  String get label => switch (this) {
+        pen => tr.brushPen,
+        pencil => tr.brushPencil,
+        marker => tr.brushMarker,
+        airbrush => tr.brushAirbrush,
+        calligraphy => tr.brushCalligraphy,
+      };
 }
 
 /// Per-tool settings (the brush and the eraser each keep their own).

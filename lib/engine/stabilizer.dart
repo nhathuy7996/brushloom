@@ -36,6 +36,36 @@ class SmoothingSettings {
       );
 
   static double _clamp(double v) => v < 0 ? 0 : (v > 1 ? 1 : v);
+
+  Map<String, double> toJson() => <String, double>{
+        'streamLine': streamLine,
+        'stabilization': stabilization,
+        'motionFiltering': motionFiltering,
+        'expression': expression,
+      };
+
+  static SmoothingSettings? fromJson(Object? json) {
+    if (json is! Map) return null;
+    double v(String k, double d) => json[k] is num ? _clamp((json[k] as num).toDouble()) : d;
+    const d = SmoothingSettings();
+    return SmoothingSettings(
+      streamLine: v('streamLine', d.streamLine),
+      stabilization: v('stabilization', d.stabilization),
+      motionFiltering: v('motionFiltering', d.motionFiltering),
+      expression: v('expression', d.expression),
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is SmoothingSettings &&
+      other.streamLine == streamLine &&
+      other.stabilization == stabilization &&
+      other.motionFiltering == motionFiltering &&
+      other.expression == expression;
+
+  @override
+  int get hashCode => Object.hash(streamLine, stabilization, motionFiltering, expression);
 }
 
 /// Smooths pencil input in three stages, in this order:
