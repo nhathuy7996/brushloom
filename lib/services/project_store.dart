@@ -72,6 +72,9 @@ class ProjectStore {
   static Future<ProjectStore> open() async => ProjectStore(await BlobStore.open());
 
   final BlobStore _blobs;
+
+  /// The underlying storage (the AI screen keeps its session there).
+  BlobStore get blobs => _blobs;
   final math.Random _random = math.Random();
 
   static String _meta(String id) => '$id.json';

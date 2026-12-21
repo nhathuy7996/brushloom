@@ -1,7 +1,7 @@
 name: mydraw
 description: A Procreate-style drawing app for iPad built with Flutter.
 publish_to: 'none'
-version: 0.4.1+1
+version: 0.5.0+1
 
 environment:
   sdk: ">=3.6.0 <4.0.0"
@@ -13,9 +13,12 @@ dependencies:
     sdk: flutter
   flutter_localizations:
     sdk: flutter
+  http: ^1.7.0
+  in_app_purchase: ^3.3.2
   intl: any
   path_provider: ^2.1.7
   share_plus: ^13.3.1
+  sign_in_with_apple: ^8.2.0
   web: ^1.1.2
 
 dev_dependencies:

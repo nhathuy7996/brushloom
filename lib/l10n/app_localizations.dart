@@ -1684,6 +1684,216 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'With StreamLine the line trails the pencil. Off, lifting stops the line where you see it, so the end is easy to place. On, it catches up to the lift point, which can flick.'**
   String get finishToPenHint;
+
+  /// No description provided for @aiButton.
+  ///
+  /// In en, this message translates to:
+  /// **'AI character'**
+  String get aiButton;
+
+  /// No description provided for @aiTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'AI character rig'**
+  String get aiTitle;
+
+  /// No description provided for @aiIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a picture of a character. The AI draws it as cut-out parts (hidden areas filled in) in your chosen view, already placed on a skeleton, ready to animate.'**
+  String get aiIntro;
+
+  /// No description provided for @aiSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with Apple to use AI characters. Your credits stay with your Apple ID.'**
+  String get aiSignIn;
+
+  /// No description provided for @aiOnlyIos.
+  ///
+  /// In en, this message translates to:
+  /// **'AI characters are available in the iPad app.'**
+  String get aiOnlyIos;
+
+  /// No description provided for @aiCredits.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} credits'**
+  String aiCredits(int count);
+
+  /// No description provided for @aiBuy.
+  ///
+  /// In en, this message translates to:
+  /// **'Buy credits'**
+  String get aiBuy;
+
+  /// No description provided for @aiBuyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Buy credits'**
+  String get aiBuyTitle;
+
+  /// No description provided for @aiProductCredits.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} AI characters'**
+  String aiProductCredits(int count);
+
+  /// No description provided for @aiNoProducts.
+  ///
+  /// In en, this message translates to:
+  /// **'No credit packs are available right now.'**
+  String get aiNoProducts;
+
+  /// No description provided for @aiBought.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} credits added'**
+  String aiBought(int count);
+
+  /// No description provided for @aiPurchaseFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchase failed: {error}'**
+  String aiPurchaseFailed(String error);
+
+  /// No description provided for @aiPickImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a character picture'**
+  String get aiPickImage;
+
+  /// No description provided for @aiChangeImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Change picture'**
+  String get aiChangeImage;
+
+  /// No description provided for @aiViews.
+  ///
+  /// In en, this message translates to:
+  /// **'Views'**
+  String get aiViews;
+
+  /// No description provided for @aiViewSide.
+  ///
+  /// In en, this message translates to:
+  /// **'Side (facing right)'**
+  String get aiViewSide;
+
+  /// No description provided for @aiViewFront.
+  ///
+  /// In en, this message translates to:
+  /// **'Front'**
+  String get aiViewFront;
+
+  /// No description provided for @aiGenerate.
+  ///
+  /// In en, this message translates to:
+  /// **'Generate · {cost} credit'**
+  String aiGenerate(int cost);
+
+  /// No description provided for @aiNeedCredits.
+  ///
+  /// In en, this message translates to:
+  /// **'Not enough credits'**
+  String get aiNeedCredits;
+
+  /// No description provided for @aiWorking.
+  ///
+  /// In en, this message translates to:
+  /// **'Drawing the parts… about 2 minutes. You can leave this screen; the result will be in the list.'**
+  String get aiWorking;
+
+  /// No description provided for @aiFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed: {reason}. Your credit was given back.'**
+  String aiFailed(String reason);
+
+  /// No description provided for @aiModeration.
+  ///
+  /// In en, this message translates to:
+  /// **'this picture is not allowed'**
+  String get aiModeration;
+
+  /// No description provided for @aiRecent.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent'**
+  String get aiRecent;
+
+  /// No description provided for @aiNoJobs.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing yet'**
+  String get aiNoJobs;
+
+  /// No description provided for @aiOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open as artwork'**
+  String get aiOpen;
+
+  /// No description provided for @aiShareOra.
+  ///
+  /// In en, this message translates to:
+  /// **'Share .ora'**
+  String get aiShareOra;
+
+  /// No description provided for @aiExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'This result has expired'**
+  String get aiExpired;
+
+  /// No description provided for @aiSignOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out'**
+  String get aiSignOut;
+
+  /// No description provided for @aiDeleteAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete account'**
+  String get aiDeleteAccount;
+
+  /// No description provided for @aiDeleteAccountBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Deletes your AI account, its credits and results. This cannot be undone.'**
+  String get aiDeleteAccountBody;
+
+  /// No description provided for @aiError.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong: {error}'**
+  String aiError(String error);
+
+  /// No description provided for @aiStatusQueued.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting'**
+  String get aiStatusQueued;
+
+  /// No description provided for @aiStatusRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'Drawing'**
+  String get aiStatusRunning;
+
+  /// No description provided for @aiStatusDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready'**
+  String get aiStatusDone;
+
+  /// No description provided for @aiStatusFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed'**
+  String get aiStatusFailed;
 }
 
 class _AppLocalizationsDelegate

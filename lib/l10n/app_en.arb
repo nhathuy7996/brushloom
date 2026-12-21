@@ -673,5 +673,89 @@
   "finishToPen": "Finish line to the pencil",
   "finishToPenOff": "Off: the line ends where it is, like Procreate",
   "finishToPenOn": "On: on lift the line runs on to the lift point",
-  "finishToPenHint": "With StreamLine the line trails the pencil. Off, lifting stops the line where you see it, so the end is easy to place. On, it catches up to the lift point, which can flick."
+  "finishToPenHint": "With StreamLine the line trails the pencil. Off, lifting stops the line where you see it, so the end is easy to place. On, it catches up to the lift point, which can flick.",
+  "aiButton": "AI character",
+  "aiTitle": "AI character rig",
+  "aiIntro": "Pick a picture of a character. The AI draws it as cut-out parts (hidden areas filled in) in your chosen view, already placed on a skeleton, ready to animate.",
+  "aiSignIn": "Sign in with Apple to use AI characters. Your credits stay with your Apple ID.",
+  "aiOnlyIos": "AI characters are available in the iPad app.",
+  "aiCredits": "{count} credits",
+  "@aiCredits": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "aiBuy": "Buy credits",
+  "aiBuyTitle": "Buy credits",
+  "aiProductCredits": "{count} AI characters",
+  "@aiProductCredits": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "aiNoProducts": "No credit packs are available right now.",
+  "aiBought": "{count} credits added",
+  "@aiBought": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "aiPurchaseFailed": "Purchase failed: {error}",
+  "@aiPurchaseFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "aiPickImage": "Pick a character picture",
+  "aiChangeImage": "Change picture",
+  "aiViews": "Views",
+  "aiViewSide": "Side (facing right)",
+  "aiViewFront": "Front",
+  "aiGenerate": "Generate · {cost} credit",
+  "@aiGenerate": {
+    "placeholders": {
+      "cost": {
+        "type": "int"
+      }
+    }
+  },
+  "aiNeedCredits": "Not enough credits",
+  "aiWorking": "Drawing the parts… about 2 minutes. You can leave this screen; the result will be in the list.",
+  "aiFailed": "Failed: {reason}. Your credit was given back.",
+  "@aiFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "aiModeration": "this picture is not allowed",
+  "aiRecent": "Recent",
+  "aiNoJobs": "Nothing yet",
+  "aiOpen": "Open as artwork",
+  "aiShareOra": "Share .ora",
+  "aiExpired": "This result has expired",
+  "aiSignOut": "Sign out",
+  "aiDeleteAccount": "Delete account",
+  "aiDeleteAccountBody": "Deletes your AI account, its credits and results. This cannot be undone.",
+  "aiError": "Something went wrong: {error}",
+  "@aiError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "aiStatusQueued": "Waiting",
+  "aiStatusRunning": "Drawing",
+  "aiStatusDone": "Ready",
+  "aiStatusFailed": "Failed"
 }

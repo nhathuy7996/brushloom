@@ -936,4 +936,127 @@ class AppLocalizationsVi extends AppLocalizations {
   @override
   String get finishToPenHint =>
       'Khi có StreamLine, nét đi sau đầu bút. Tắt: nhấc bút là nét dừng đúng chỗ bạn thấy, dễ đặt điểm kết thúc. Bật: nét bắt kịp chỗ nhấc bút, có thể bị vẩy.';
+
+  @override
+  String get aiButton => 'Nhân vật AI';
+
+  @override
+  String get aiTitle => 'Nhân vật AI để rig';
+
+  @override
+  String get aiIntro =>
+      'Chọn ảnh một nhân vật. AI vẽ lại thành các bộ phận rời (vẽ bù phần bị che) theo góc nhìn bạn chọn, đã gắn sẵn lên xương để làm animation.';
+
+  @override
+  String get aiSignIn =>
+      'Đăng nhập bằng Apple để dùng nhân vật AI. Credit đi theo Apple ID của bạn.';
+
+  @override
+  String get aiOnlyIos => 'Nhân vật AI có trong ứng dụng trên iPad.';
+
+  @override
+  String aiCredits(int count) {
+    return '$count credit';
+  }
+
+  @override
+  String get aiBuy => 'Mua credit';
+
+  @override
+  String get aiBuyTitle => 'Mua credit';
+
+  @override
+  String aiProductCredits(int count) {
+    return '$count nhân vật AI';
+  }
+
+  @override
+  String get aiNoProducts => 'Hiện chưa có gói credit nào.';
+
+  @override
+  String aiBought(int count) {
+    return 'Đã cộng $count credit';
+  }
+
+  @override
+  String aiPurchaseFailed(String error) {
+    return 'Mua không thành công: $error';
+  }
+
+  @override
+  String get aiPickImage => 'Chọn ảnh nhân vật';
+
+  @override
+  String get aiChangeImage => 'Đổi ảnh';
+
+  @override
+  String get aiViews => 'Góc nhìn';
+
+  @override
+  String get aiViewSide => 'Nhìn ngang (quay phải)';
+
+  @override
+  String get aiViewFront => 'Chính diện';
+
+  @override
+  String aiGenerate(int cost) {
+    return 'Tạo · $cost credit';
+  }
+
+  @override
+  String get aiNeedCredits => 'Không đủ credit';
+
+  @override
+  String get aiWorking =>
+      'Đang vẽ các bộ phận… khoảng 2 phút. Bạn có thể rời màn hình này, kết quả sẽ nằm trong danh sách.';
+
+  @override
+  String aiFailed(String reason) {
+    return 'Lỗi: $reason. Credit đã được hoàn lại.';
+  }
+
+  @override
+  String get aiModeration => 'ảnh này không được phép';
+
+  @override
+  String get aiRecent => 'Gần đây';
+
+  @override
+  String get aiNoJobs => 'Chưa có gì';
+
+  @override
+  String get aiOpen => 'Mở thành tranh';
+
+  @override
+  String get aiShareOra => 'Chia sẻ .ora';
+
+  @override
+  String get aiExpired => 'Kết quả này đã hết hạn';
+
+  @override
+  String get aiSignOut => 'Đăng xuất';
+
+  @override
+  String get aiDeleteAccount => 'Xoá tài khoản';
+
+  @override
+  String get aiDeleteAccountBody =>
+      'Xoá tài khoản AI cùng credit và kết quả. Không thể hoàn tác.';
+
+  @override
+  String aiError(String error) {
+    return 'Có lỗi: $error';
+  }
+
+  @override
+  String get aiStatusQueued => 'Đang chờ';
+
+  @override
+  String get aiStatusRunning => 'Đang vẽ';
+
+  @override
+  String get aiStatusDone => 'Xong';
+
+  @override
+  String get aiStatusFailed => 'Lỗi';
 }

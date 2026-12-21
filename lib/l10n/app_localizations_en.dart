@@ -977,4 +977,127 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get finishToPenHint =>
       'With StreamLine the line trails the pencil. Off, lifting stops the line where you see it, so the end is easy to place. On, it catches up to the lift point, which can flick.';
+
+  @override
+  String get aiButton => 'AI character';
+
+  @override
+  String get aiTitle => 'AI character rig';
+
+  @override
+  String get aiIntro =>
+      'Pick a picture of a character. The AI draws it as cut-out parts (hidden areas filled in) in your chosen view, already placed on a skeleton, ready to animate.';
+
+  @override
+  String get aiSignIn =>
+      'Sign in with Apple to use AI characters. Your credits stay with your Apple ID.';
+
+  @override
+  String get aiOnlyIos => 'AI characters are available in the iPad app.';
+
+  @override
+  String aiCredits(int count) {
+    return '$count credits';
+  }
+
+  @override
+  String get aiBuy => 'Buy credits';
+
+  @override
+  String get aiBuyTitle => 'Buy credits';
+
+  @override
+  String aiProductCredits(int count) {
+    return '$count AI characters';
+  }
+
+  @override
+  String get aiNoProducts => 'No credit packs are available right now.';
+
+  @override
+  String aiBought(int count) {
+    return '$count credits added';
+  }
+
+  @override
+  String aiPurchaseFailed(String error) {
+    return 'Purchase failed: $error';
+  }
+
+  @override
+  String get aiPickImage => 'Pick a character picture';
+
+  @override
+  String get aiChangeImage => 'Change picture';
+
+  @override
+  String get aiViews => 'Views';
+
+  @override
+  String get aiViewSide => 'Side (facing right)';
+
+  @override
+  String get aiViewFront => 'Front';
+
+  @override
+  String aiGenerate(int cost) {
+    return 'Generate · $cost credit';
+  }
+
+  @override
+  String get aiNeedCredits => 'Not enough credits';
+
+  @override
+  String get aiWorking =>
+      'Drawing the parts… about 2 minutes. You can leave this screen; the result will be in the list.';
+
+  @override
+  String aiFailed(String reason) {
+    return 'Failed: $reason. Your credit was given back.';
+  }
+
+  @override
+  String get aiModeration => 'this picture is not allowed';
+
+  @override
+  String get aiRecent => 'Recent';
+
+  @override
+  String get aiNoJobs => 'Nothing yet';
+
+  @override
+  String get aiOpen => 'Open as artwork';
+
+  @override
+  String get aiShareOra => 'Share .ora';
+
+  @override
+  String get aiExpired => 'This result has expired';
+
+  @override
+  String get aiSignOut => 'Sign out';
+
+  @override
+  String get aiDeleteAccount => 'Delete account';
+
+  @override
+  String get aiDeleteAccountBody =>
+      'Deletes your AI account, its credits and results. This cannot be undone.';
+
+  @override
+  String aiError(String error) {
+    return 'Something went wrong: $error';
+  }
+
+  @override
+  String get aiStatusQueued => 'Waiting';
+
+  @override
+  String get aiStatusRunning => 'Drawing';
+
+  @override
+  String get aiStatusDone => 'Ready';
+
+  @override
+  String get aiStatusFailed => 'Failed';
 }

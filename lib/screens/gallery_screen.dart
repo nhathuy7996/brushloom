@@ -4,6 +4,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../ai/ai_screen.dart';
 import '../services/clipboard_image.dart';
 import '../services/exporter.dart';
 import '../services/openraster.dart';
@@ -172,6 +173,22 @@ class _GalleryScreenState extends State<GalleryScreen> {
     }
   }
 
+  Future<void> _openAi() async {
+    if (_blocked) return;
+    final req = await Navigator.of(context).push(MaterialPageRoute<AiOpenRequest>(
+      builder: (_) => AiScreen(blobs: _store!.blobs),
+    ));
+    if (req == null || !mounted) return;
+    setState(() => _importing = true);
+    try {
+      await _importBytes(req.ora, '${req.name}.ora');
+    } catch (e) {
+      _snack(context.l10n.importFailed('$e'));
+    } finally {
+      if (mounted) setState(() => _importing = false);
+    }
+  }
+
   Future<void> _rename(ProjectInfo info) async {
     final name = await askName(context, title: context.l10n.renameArtwork, initial: info.name);
     if (name == null || name == info.name) return;
@@ -332,6 +349,11 @@ class _GalleryScreenState extends State<GalleryScreen> {
             ),
           ),
           _languageButton(),
+          TextButton.icon(
+            onPressed: _store == null || _blocked ? null : _openAi,
+            icon: const Icon(Icons.auto_awesome),
+            label: Text(context.l10n.aiButton),
+          ),
           if (_importing)
             const Padding(
               padding: EdgeInsets.only(right: 12),
