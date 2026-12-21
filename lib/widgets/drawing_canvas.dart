@@ -138,13 +138,17 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
     return math.pow(p, 0.8).toDouble();
   }
 
+  /// Hardware time of the event; events delivered in one frame keep their
+  /// real spacing (important at Apple Pencil's 120–240 Hz).
+  static double _ms(PointerEvent e) => e.timeStamp.inMicroseconds / 1000;
+
   StrokePoint _point(PointerEvent e) => StrokePoint(view.toCanvas(e.localPosition), _pressure(e));
 
   void _startDraw(PointerEvent e, {required bool touch}) {
     _drawPointer = e.pointer;
     _drawIsTouch = touch;
     _drawStart = DateTime.now();
-    doc.beginStroke(_point(e));
+    doc.beginStroke(_point(e), timeMs: _ms(e), screenScale: view.scale);
   }
 
   // ------------------------------------------------------------ pointer down
@@ -243,7 +247,7 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
         _travel += (e.localPosition - prev).distance;
         if (_travel > 10) _holdTimer?.cancel();
       }
-      doc.extendStroke(_point(e));
+      doc.extendStroke(_point(e), timeMs: _ms(e));
       return;
     }
     if (_ignored.contains(e.pointer)) return;

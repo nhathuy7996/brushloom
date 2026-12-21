@@ -16,7 +16,7 @@ App vẽ trên iPad, viết bằng Flutter, lấy cảm hứng từ Procreate. P
 | Đổ màu | Chạm vào vùng kín. Vùng được tính theo mọi lớp đang hiện, màu đổ vào lớp đang chọn. Chỉnh ngưỡng màu trong panel |
 | Màu | Bảng HSV, bảng màu có sẵn, màu dùng gần đây |
 | Hoàn tác / làm lại | Chạm **2 ngón** = hoàn tác, chạm **3 ngón** = làm lại (40 bước). Có cả nút ở thanh bên |
-| Ổn định nét (StreamLine) | 0–100% trong panel bút |
+| Làm mượt nét | Panel bút (chạm lại nút bút) → "Làm mượt nét", giống Pressure & Smoothing của Procreate: **StreamLine** (nét theo bút như kéo bằng sợi dây, bắt kịp khi nhấc bút), **Ổn định** (lấy trung bình, càng vẽ nhanh càng mạnh), **Lọc rung** (cắt rung tay ở mọi tốc độ, bộ lọc 1€) và **Biểu cảm** (giữ lại nét vẩy nhanh). Có sẵn preset Tắt / Nhẹ / Line art / Rất mượt. Tính theo thời gian thật của sự kiện bút và theo pixel màn hình, nên cảm giác như nhau ở mọi mức zoom và mọi tần số Pencil. Nét nhanh được nội suy thành đường cong (Catmull-Rom) thay vì các đoạn thẳng |
 | Hoà trộn lớp | Panel Lớp → "Hoà trộn": Multiply, Screen, Overlay, Soft/Hard Light, Add, Color, Luminosity… (17 chế độ) |
 | Hút màu | **Giữ yên một ngón tay** ~0,5s trên canvas, hoặc bấm nút 💉 ở thanh bên rồi chạm/kéo. Vòng tròn: nửa trên là màu dưới ngón tay, nửa dưới là màu hiện tại |
 | Xuất PNG | Menu ☰ → "Xuất PNG" (nền trắng) hoặc "Xuất PNG (nền trong suốt)". Trên app iPad mở bảng chia sẻ (Lưu hình ảnh); trên web thì tải file xuống (vào app Tệp) |

@@ -6,6 +6,7 @@ import 'package:flutter/painting.dart';
 
 import '../models/brush.dart';
 import '../models/stroke.dart';
+import 'stabilizer.dart';
 
 /// Draws a [Stroke] onto a canvas. Used both for the live preview and for
 /// baking the finished stroke into the layer image, so both look identical.
@@ -63,7 +64,7 @@ class StrokeRenderer {
 
   /// Round brush whose width follows pressure (pen).
   static void _drawVariableRound(Canvas canvas, Stroke s, Color ink) {
-    final pts = s.points;
+    final pts = smoothStrokePoints(s.points);
     if (pts.length == 1) {
       canvas.drawCircle(
         pts.first.position,
@@ -132,7 +133,7 @@ class StrokeRenderer {
       }
     }
 
-    final pts = s.points;
+    final pts = smoothStrokePoints(s.points);
     final w0 = widthAt(s, pts.first.pressure);
     stamp(pts.first.position, w0);
     var carry = math.max(0.6, w0 * 0.2);
@@ -172,7 +173,7 @@ class StrokeRenderer {
   static void _drawCalligraphy(Canvas canvas, Stroke s, Color ink) {
     const angle = -math.pi / 4;
     final nib = Offset(math.cos(angle), math.sin(angle));
-    final pts = s.points;
+    final pts = smoothStrokePoints(s.points);
     final thin = Paint()
       ..color = ink
       ..style = PaintingStyle.stroke

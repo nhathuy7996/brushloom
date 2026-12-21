@@ -155,8 +155,11 @@ class DrawingDocument extends ChangeNotifier {
   final List<Color> _recent = <Color>[];
   List<Color> get recentColors => List<Color>.unmodifiable(_recent);
 
-  double _stabilization = 0.35;
-  double get stabilization => _stabilization;
+  SmoothingSettings _smoothing = const SmoothingSettings();
+  SmoothingSettings get smoothing => _smoothing;
+
+  /// StreamLine amount (kept for callers that only know one slider).
+  double get stabilization => _smoothing.streamLine;
   double _fillTolerance = 0.25;
   double get fillTolerance => _fillTolerance;
 
@@ -188,6 +191,7 @@ class DrawingDocument extends ChangeNotifier {
   final Set<int> _hiddenInTimelapse = <int>{};
   final Stopwatch _strokeClock = Stopwatch();
   List<int> _strokeTimes = <int>[];
+  double? _strokeT0;
 
   List<TimelapseEvent> get timelapseEvents => List<TimelapseEvent>.unmodifiable(_events);
 
@@ -355,14 +359,18 @@ class DrawingDocument extends ChangeNotifier {
 
   // ================================================================ strokes
 
-  void beginStroke(StrokePoint p) {
+  /// [timeMs] is the input event's own time (pointer timestamps): smoothing
+  /// and the time-lapse use it. [screenScale] is the zoom (screen px per
+  /// canvas px), so smoothing feels the same at every zoom.
+  void beginStroke(StrokePoint p, {double? timeMs, double screenScale = 1}) {
     if (_tool == Tool.fill) return;
     if (!activeLayer.visible) {
       _say('Lớp đang bị ẩn — bật hiển thị để vẽ');
       return;
     }
     final s = settings;
-    _stabilizer = Stabilizer(_stabilization);
+    _stabilizer = Stabilizer(_smoothing, screenScale: screenScale);
+    _strokeT0 = timeMs;
     _stroke = Stroke(
       brush: s.brush,
       color: _color,
@@ -370,7 +378,7 @@ class DrawingDocument extends ChangeNotifier {
       opacity: s.opacity,
       erase: _tool == Tool.eraser,
       seed: _random.nextInt(1 << 31),
-    )..add(_stabilizer!.start(p));
+    )..add(_stabilizer!.start(p, timeMs: timeMs));
     _strokeClock
       ..reset()
       ..start();
@@ -378,21 +386,25 @@ class DrawingDocument extends ChangeNotifier {
     _tick();
   }
 
-  void extendStroke(StrokePoint p) {
+  void extendStroke(StrokePoint p, {double? timeMs}) {
     final stroke = _stroke;
     final stab = _stabilizer;
     if (stroke == null || stab == null) return;
-    final q = stab.add(p);
+    final q = stab.add(p, timeMs: timeMs);
     if ((q.position - stroke.points.last.position).distance < 0.35) return;
     stroke.add(q);
-    _strokeTimes.add(_strokeClock.elapsedMilliseconds);
+    final t0 = _strokeT0;
+    _strokeTimes.add(t0 != null && timeMs != null
+        ? math.max(_strokeTimes.last, (timeMs - t0).round())
+        : _strokeClock.elapsedMilliseconds);
     _tick();
   }
 
   void endStroke() {
     final stroke = _stroke;
     if (stroke == null) return;
-    final end = _strokeClock.elapsedMilliseconds;
+    // With event times the last point already is the end of the stroke.
+    final end = _strokeT0 == null ? _strokeClock.elapsedMilliseconds : _strokeTimes.last;
     for (final p in _stabilizer?.finish() ?? const <StrokePoint>[]) {
       stroke.add(p);
       _strokeTimes.add(end);
@@ -861,8 +873,10 @@ class DrawingDocument extends ChangeNotifier {
     notifyListeners();
   }
 
-  void setStabilization(double v) {
-    _stabilization = v.clamp(0.0, 1.0).toDouble();
+  void setStabilization(double v) => setSmoothing(_smoothing.copyWith(streamLine: v));
+
+  void setSmoothing(SmoothingSettings s) {
+    _smoothing = s;
     notifyListeners();
   }
 

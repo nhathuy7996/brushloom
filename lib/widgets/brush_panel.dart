@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../engine/stabilizer.dart';
 import '../engine/stroke_renderer.dart';
 import '../models/brush.dart';
 import '../models/stroke.dart';
@@ -34,8 +35,7 @@ class BrushPanel extends StatelessWidget {
                   onTap: () => doc.setBrushType(type),
                 ),
               const Divider(height: 24),
-              Text('Ổn định nét (StreamLine): ${(doc.stabilization * 100).round()}%'),
-              Slider(value: doc.stabilization, onChanged: doc.setStabilization),
+              _SmoothingControls(doc: doc),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 dense: true,
@@ -139,4 +139,78 @@ class _BrushPreviewPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _BrushPreviewPainter old) => old.type != type;
+}
+
+/// Procreate's three smoothing controls, applied to every brush.
+class _SmoothingControls extends StatelessWidget {
+  const _SmoothingControls({required this.doc});
+
+  final DrawingDocument doc;
+
+  static const List<(String, SmoothingSettings)> _presets = <(String, SmoothingSettings)>[
+    ('Tắt', SmoothingSettings(streamLine: 0, stabilization: 0, motionFiltering: 0)),
+    ('Nhẹ', SmoothingSettings(streamLine: 0.3)),
+    ('Line art', SmoothingSettings(streamLine: 0.6, stabilization: 0.25, motionFiltering: 0.15)),
+    ('Rất mượt', SmoothingSettings(streamLine: 0.85, stabilization: 0.5, motionFiltering: 0.5, expression: 0.3)),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final s = doc.smoothing;
+    Widget slider(String label, String hint, double value, ValueChanged<double> onChanged, {bool enabled = true}) {
+      return Tooltip(
+        message: hint,
+        child: Row(
+          children: <Widget>[
+            SizedBox(
+              width: 92,
+              child: Text(label, style: TextStyle(fontSize: 13, color: enabled ? null : Colors.white38)),
+            ),
+            Expanded(child: Slider(value: value, onChanged: enabled ? onChanged : null)),
+            SizedBox(
+              width: 38,
+              child: Text('${(value * 100).round()}%',
+                  textAlign: TextAlign.right, style: const TextStyle(fontSize: 12, color: Colors.white70)),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        const Text('Làm mượt nét', style: TextStyle(fontWeight: FontWeight.w600)),
+        const SizedBox(height: 6),
+        Wrap(
+          spacing: 6,
+          children: <Widget>[
+            for (final (label, preset) in _presets)
+              ChoiceChip(
+                label: Text(label),
+                visualDensity: VisualDensity.compact,
+                selected: _same(s, preset),
+                onSelected: (_) => doc.setSmoothing(preset),
+              ),
+          ],
+        ),
+        slider('StreamLine', 'Nét đi theo bút như kéo bằng sợi dây, tự bắt kịp khi nhấc bút. Khử gợn nhỏ.',
+            s.streamLine, (v) => doc.setSmoothing(s.copyWith(streamLine: v))),
+        slider('Ổn định', 'Lấy trung bình nét, càng vẽ nhanh càng mạnh: kéo nhanh ra đường thẳng, cong đều.',
+            s.stabilization, (v) => doc.setSmoothing(s.copyWith(stabilization: v))),
+        slider('Lọc rung', 'Cắt rung tay ở mọi tốc độ mà không làm nét nhanh bị trễ.', s.motionFiltering,
+            (v) => doc.setSmoothing(s.copyWith(motionFiltering: v))),
+        slider('Biểu cảm', 'Đi kèm Lọc rung: giữ lại các nét vẩy nhanh cho sinh động.', s.expression,
+            (v) => doc.setSmoothing(s.copyWith(expression: v)),
+            enabled: s.motionFiltering > 0),
+      ],
+    );
+  }
+
+  static bool _same(SmoothingSettings a, SmoothingSettings b) =>
+      (a.streamLine - b.streamLine).abs() < 0.005 &&
+      (a.stabilization - b.stabilization).abs() < 0.005 &&
+      (a.motionFiltering - b.motionFiltering).abs() < 0.005 &&
+      (b.motionFiltering == 0 || (a.expression - b.expression).abs() < 0.005);
 }
