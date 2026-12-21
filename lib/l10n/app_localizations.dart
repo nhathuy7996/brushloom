@@ -1114,6 +1114,210 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Redo (three-finger tap)'**
   String get redoHint;
+
+  /// No description provided for @historyMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'History (rewind, restore, branch)'**
+  String get historyMenu;
+
+  /// No description provided for @historyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'History'**
+  String get historyTitle;
+
+  /// No description provided for @historySteps.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 step} other{{count} steps}}'**
+  String historySteps(int count);
+
+  /// No description provided for @historySince.
+  ///
+  /// In en, this message translates to:
+  /// **'since {date}'**
+  String historySince(String date);
+
+  /// No description provided for @historyStepOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Step {step} / {total}'**
+  String historyStepOf(int step, int total);
+
+  /// No description provided for @histStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Blank canvas'**
+  String get histStart;
+
+  /// No description provided for @histStroke.
+  ///
+  /// In en, this message translates to:
+  /// **'Stroke · {brush}'**
+  String histStroke(String brush);
+
+  /// No description provided for @histErase.
+  ///
+  /// In en, this message translates to:
+  /// **'Eraser · {brush}'**
+  String histErase(String brush);
+
+  /// No description provided for @histSelect.
+  ///
+  /// In en, this message translates to:
+  /// **'Select layer'**
+  String get histSelect;
+
+  /// No description provided for @histDuplicate.
+  ///
+  /// In en, this message translates to:
+  /// **'Duplicate layer'**
+  String get histDuplicate;
+
+  /// No description provided for @histClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear layer'**
+  String get histClear;
+
+  /// No description provided for @histMove.
+  ///
+  /// In en, this message translates to:
+  /// **'Reorder layers'**
+  String get histMove;
+
+  /// No description provided for @histVisibility.
+  ///
+  /// In en, this message translates to:
+  /// **'Show / hide layer'**
+  String get histVisibility;
+
+  /// No description provided for @histOpacityStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start opacity change'**
+  String get histOpacityStart;
+
+  /// No description provided for @histOpacity.
+  ///
+  /// In en, this message translates to:
+  /// **'Layer opacity'**
+  String get histOpacity;
+
+  /// No description provided for @histBlend.
+  ///
+  /// In en, this message translates to:
+  /// **'Blend mode'**
+  String get histBlend;
+
+  /// No description provided for @histAddImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Image \"{name}\"'**
+  String histAddImage(String name);
+
+  /// No description provided for @histLoad.
+  ///
+  /// In en, this message translates to:
+  /// **'Opened file'**
+  String get histLoad;
+
+  /// No description provided for @histRestore.
+  ///
+  /// In en, this message translates to:
+  /// **'Restored from history'**
+  String get histRestore;
+
+  /// No description provided for @historyRestore.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore to here'**
+  String get historyRestore;
+
+  /// No description provided for @historyBranch.
+  ///
+  /// In en, this message translates to:
+  /// **'New artwork from here'**
+  String get historyBranch;
+
+  /// No description provided for @historyRecoverLayer.
+  ///
+  /// In en, this message translates to:
+  /// **'Recover a layer'**
+  String get historyRecoverLayer;
+
+  /// No description provided for @historyRestored.
+  ///
+  /// In en, this message translates to:
+  /// **'Restored. Undo brings the newer version back.'**
+  String get historyRestored;
+
+  /// No description provided for @historyBranched.
+  ///
+  /// In en, this message translates to:
+  /// **'Created \"{name}\" in the gallery'**
+  String historyBranched(String name);
+
+  /// No description provided for @branchName.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} (branch)'**
+  String branchName(String name);
+
+  /// No description provided for @restoredLayerName.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} (recovered)'**
+  String restoredLayerName(String name);
+
+  /// No description provided for @layerRecovered.
+  ///
+  /// In en, this message translates to:
+  /// **'Recovered layer \"{name}\"'**
+  String layerRecovered(String name);
+
+  /// No description provided for @historySizeChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'The canvas had a different size then; use \"New artwork from here\".'**
+  String get historySizeChanged;
+
+  /// No description provided for @historyRebuilding.
+  ///
+  /// In en, this message translates to:
+  /// **'Rebuilding… {done}/{total}'**
+  String historyRebuilding(int done, int total);
+
+  /// No description provided for @historyNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Now'**
+  String get historyNow;
+
+  /// No description provided for @historyPickLayer.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a layer from that moment'**
+  String get historyPickLayer;
+
+  /// No description provided for @historyEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing in the history yet.'**
+  String get historyEmpty;
+
+  /// No description provided for @historyTimeUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'time unknown'**
+  String get historyTimeUnknown;
+
+  /// No description provided for @historyBranchFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t create the artwork: {error}'**
+  String historyBranchFailed(String error);
 }
 
 class _AppLocalizationsDelegate

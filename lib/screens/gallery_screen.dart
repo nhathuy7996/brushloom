@@ -11,6 +11,7 @@ import '../services/project_store.dart';
 import '../state/document.dart';
 import '../timelapse/timelapse_codec.dart';
 import '../widgets/dialogs.dart';
+import '../widgets/format.dart';
 import 'studio_screen.dart';
 import '../l10n/l10n.dart';
 import '../services/app_settings.dart';
@@ -466,16 +467,6 @@ class _ProjectCard extends StatelessWidget {
   final VoidCallback onOpen;
   final ValueChanged<Offset> onMenu;
 
-  static String _when(AppLocalizations l, DateTime t) {
-    final now = DateTime.now();
-    String two(int v) => v.toString().padLeft(2, '0');
-    final time = '${two(t.hour)}:${two(t.minute)}';
-    final today = DateTime(now.year, now.month, now.day);
-    final day = DateTime(t.year, t.month, t.day);
-    if (day == today) return l.today(time);
-    if (day == today.subtract(const Duration(days: 1))) return l.yesterday(time);
-    return '${two(t.day)}/${two(t.month)}/${t.year}';
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -544,7 +535,7 @@ class _ProjectCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      context.l10n.cardDetails(info.width, info.height, info.layerCount, _when(context.l10n, info.modified)),
+                      context.l10n.cardDetails(info.width, info.height, info.layerCount, formatWhen(context.l10n, info.modified)),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(color: Colors.white54, fontSize: 12),

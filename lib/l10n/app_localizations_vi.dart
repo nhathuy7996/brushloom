@@ -599,4 +599,132 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get redoHint => 'Làm lại (chạm 3 ngón)';
+
+  @override
+  String get historyMenu => 'Lịch sử (tua lại, khôi phục, rẽ nhánh)';
+
+  @override
+  String get historyTitle => 'Lịch sử';
+
+  @override
+  String historySteps(int count) {
+    return '$count bước';
+  }
+
+  @override
+  String historySince(String date) {
+    return 'từ $date';
+  }
+
+  @override
+  String historyStepOf(int step, int total) {
+    return 'Bước $step / $total';
+  }
+
+  @override
+  String get histStart => 'Canvas trống';
+
+  @override
+  String histStroke(String brush) {
+    return 'Nét vẽ · $brush';
+  }
+
+  @override
+  String histErase(String brush) {
+    return 'Tẩy · $brush';
+  }
+
+  @override
+  String get histSelect => 'Chọn lớp';
+
+  @override
+  String get histDuplicate => 'Nhân bản lớp';
+
+  @override
+  String get histClear => 'Xoá nội dung lớp';
+
+  @override
+  String get histMove => 'Đổi thứ tự lớp';
+
+  @override
+  String get histVisibility => 'Ẩn / hiện lớp';
+
+  @override
+  String get histOpacityStart => 'Bắt đầu chỉnh độ mờ';
+
+  @override
+  String get histOpacity => 'Độ mờ lớp';
+
+  @override
+  String get histBlend => 'Chế độ hoà trộn';
+
+  @override
+  String histAddImage(String name) {
+    return 'Ảnh \"$name\"';
+  }
+
+  @override
+  String get histLoad => 'Mở file';
+
+  @override
+  String get histRestore => 'Khôi phục từ lịch sử';
+
+  @override
+  String get historyRestore => 'Khôi phục về đây';
+
+  @override
+  String get historyBranch => 'Tác phẩm mới từ đây';
+
+  @override
+  String get historyRecoverLayer => 'Lấy lại lớp';
+
+  @override
+  String get historyRestored =>
+      'Đã khôi phục. Hoàn tác để lấy lại bản mới hơn.';
+
+  @override
+  String historyBranched(String name) {
+    return 'Đã tạo \"$name\" trong Thư viện';
+  }
+
+  @override
+  String branchName(String name) {
+    return '$name (nhánh)';
+  }
+
+  @override
+  String restoredLayerName(String name) {
+    return '$name (khôi phục)';
+  }
+
+  @override
+  String layerRecovered(String name) {
+    return 'Đã lấy lại lớp \"$name\"';
+  }
+
+  @override
+  String get historySizeChanged =>
+      'Lúc đó canvas có kích thước khác; hãy dùng \"Tác phẩm mới từ đây\".';
+
+  @override
+  String historyRebuilding(int done, int total) {
+    return 'Đang dựng lại… $done/$total';
+  }
+
+  @override
+  String get historyNow => 'Hiện tại';
+
+  @override
+  String get historyPickLayer => 'Chọn lớp ở thời điểm đó';
+
+  @override
+  String get historyEmpty => 'Chưa có gì trong lịch sử.';
+
+  @override
+  String get historyTimeUnknown => 'không rõ thời gian';
+
+  @override
+  String historyBranchFailed(String error) {
+    return 'Không tạo được tác phẩm: $error';
+  }
 }

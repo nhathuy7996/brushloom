@@ -6,7 +6,13 @@ import '../state/document.dart';
 /// Everything that changed the picture, in order. Replaying these on a fresh
 /// [DrawingDocument] rebuilds the drawing step by step for the time-lapse.
 sealed class TimelapseEvent {
-  const TimelapseEvent();
+  const TimelapseEvent({this.at});
+
+  /// When it happened (ms since the Unix epoch), for the history timeline.
+  /// Null in time-lapses saved before timestamps were kept.
+  final int? at;
+
+  DateTime? get time => at == null ? null : DateTime.fromMillisecondsSinceEpoch(at!);
 }
 
 /// A finished stroke, with the time (ms since pen down) of every point so the
@@ -17,6 +23,7 @@ class StrokeEvent extends TimelapseEvent {
     required this.layerId,
     required this.stroke,
     required this.timesMs,
+    super.at,
   });
 
   final int layerIndex;
@@ -34,6 +41,7 @@ class FillEvent extends TimelapseEvent {
     required this.point,
     required this.color,
     required this.tolerance,
+    super.at,
   });
 
   final int layerIndex;
@@ -44,18 +52,18 @@ class FillEvent extends TimelapseEvent {
 }
 
 class UndoEvent extends TimelapseEvent {
-  const UndoEvent();
+  const UndoEvent({super.at});
 }
 
 class RedoEvent extends TimelapseEvent {
-  const RedoEvent();
+  const RedoEvent({super.at});
 }
 
 /// Layer operations (add, delete, move, opacity, blend mode, image import,
 /// file load…), replayed by calling the same document method with the same
 /// arguments. Plain data so the time-lapse can be saved with the artwork.
 class LayerOpEvent extends TimelapseEvent {
-  const LayerOpEvent(this.op, {this.args = const <num>[], this.name, this.image, this.layers});
+  const LayerOpEvent(this.op, {this.args = const <num>[], this.name, this.image, this.layers, super.at});
 
   final LayerOp op;
 
@@ -89,4 +97,7 @@ enum LayerOp {
   blend,
   addImage,
   load,
+
+  /// Puts back the layers of an earlier moment from the history (undoable).
+  restore,
 }

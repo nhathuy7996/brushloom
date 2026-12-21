@@ -416,5 +416,129 @@
   "deleteLayer": "Delete layer",
   "eyedropperHint": "Eyedropper (or hold one finger on the canvas)",
   "undoHint": "Undo (two-finger tap)",
-  "redoHint": "Redo (three-finger tap)"
+  "redoHint": "Redo (three-finger tap)",
+  "historyMenu": "History (rewind, restore, branch)",
+  "historyTitle": "History",
+  "historySteps": "{count, plural, =1{1 step} other{{count} steps}}",
+  "@historySteps": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "historySince": "since {date}",
+  "@historySince": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "historyStepOf": "Step {step} / {total}",
+  "@historyStepOf": {
+    "placeholders": {
+      "step": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "histStart": "Blank canvas",
+  "histStroke": "Stroke · {brush}",
+  "@histStroke": {
+    "placeholders": {
+      "brush": {
+        "type": "String"
+      }
+    }
+  },
+  "histErase": "Eraser · {brush}",
+  "@histErase": {
+    "placeholders": {
+      "brush": {
+        "type": "String"
+      }
+    }
+  },
+  "histSelect": "Select layer",
+  "histDuplicate": "Duplicate layer",
+  "histClear": "Clear layer",
+  "histMove": "Reorder layers",
+  "histVisibility": "Show / hide layer",
+  "histOpacityStart": "Start opacity change",
+  "histOpacity": "Layer opacity",
+  "histBlend": "Blend mode",
+  "histAddImage": "Image \"{name}\"",
+  "@histAddImage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "histLoad": "Opened file",
+  "histRestore": "Restored from history",
+  "historyRestore": "Restore to here",
+  "historyBranch": "New artwork from here",
+  "historyRecoverLayer": "Recover a layer",
+  "historyRestored": "Restored. Undo brings the newer version back.",
+  "historyBranched": "Created \"{name}\" in the gallery",
+  "@historyBranched": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "branchName": "{name} (branch)",
+  "@branchName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "restoredLayerName": "{name} (recovered)",
+  "@restoredLayerName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "layerRecovered": "Recovered layer \"{name}\"",
+  "@layerRecovered": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "historySizeChanged": "The canvas had a different size then; use \"New artwork from here\".",
+  "historyRebuilding": "Rebuilding… {done}/{total}",
+  "@historyRebuilding": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "historyNow": "Now",
+  "historyPickLayer": "Pick a layer from that moment",
+  "historyEmpty": "Nothing in the history yet.",
+  "historyTimeUnknown": "time unknown",
+  "historyBranchFailed": "Couldn't create the artwork: {error}",
+  "@historyBranchFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  }
 }

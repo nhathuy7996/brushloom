@@ -100,6 +100,22 @@ class LoadedLayer {
   final int? id;
 }
 
+/// Everything replaying events can change, for fast seeking in the history
+/// (layer images are immutable and shared, so this is cheap).
+class DocState {
+  DocState._(this._width, this._height, this._layers, this._active, this._nextId, this._layerNumber, this._undo,
+      this._redo);
+
+  final int _width;
+  final int _height;
+  final List<Layer> _layers;
+  final int _active;
+  final int _nextId;
+  final int _layerNumber;
+  final List<_Snapshot> _undo;
+  final List<_Snapshot> _redo;
+}
+
 class _Snapshot {
   _Snapshot(this.layers, this.activeIndex);
   final List<Layer> layers;
@@ -223,7 +239,9 @@ class DrawingDocument extends ChangeNotifier {
     if (recordTimelapse) _events.add(e);
   }
 
-  void _recordOp(LayerOp op, [List<num> args = const <num>[]]) => _record(LayerOpEvent(op, args: args));
+  void _recordOp(LayerOp op, [List<num> args = const <num>[]]) => _record(LayerOpEvent(op, args: args, at: _now()));
+
+  static int _now() => DateTime.now().millisecondsSinceEpoch;
 
   @override
   void dispose() {
@@ -341,7 +359,7 @@ class DrawingDocument extends ChangeNotifier {
   void undo() {
     cancelStroke();
     if (_undo.isEmpty) return;
-    _record(const UndoEvent());
+    _record(UndoEvent(at: _now()));
     _redo.add(_Snapshot(List<Layer>.of(_layers), _active));
     _restore(_undo.removeLast());
     _say(tr.undoDone);
@@ -351,7 +369,7 @@ class DrawingDocument extends ChangeNotifier {
   void redo() {
     cancelStroke();
     if (_redo.isEmpty) return;
-    _record(const RedoEvent());
+    _record(RedoEvent(at: _now()));
     _undo.add(_Snapshot(List<Layer>.of(_layers), _active));
     _restore(_redo.removeLast());
     _say(tr.redoDone);
@@ -411,7 +429,13 @@ class DrawingDocument extends ChangeNotifier {
       _strokeTimes.add(end);
     }
     _strokeClock.stop();
-    _record(StrokeEvent(layerIndex: _active, layerId: activeLayer.id, stroke: stroke, timesMs: List<int>.unmodifiable(_strokeTimes)));
+    _record(StrokeEvent(
+      layerIndex: _active,
+      layerId: activeLayer.id,
+      stroke: stroke,
+      timesMs: List<int>.unmodifiable(_strokeTimes),
+      at: _now(),
+    ));
     _commitStroke(stroke);
     if (!stroke.erase) _addRecent(stroke.color);
     _stroke = null;
@@ -454,7 +478,14 @@ class DrawingDocument extends ChangeNotifier {
       final fillColor = _color.withValues(alpha: 1.0);
       final tolerance = _fillTolerance;
       if (await _applyFill(p, fillColor, tolerance)) {
-        _record(FillEvent(layerIndex: _active, layerId: activeLayer.id, point: p, color: fillColor, tolerance: tolerance));
+        _record(FillEvent(
+          layerIndex: _active,
+          layerId: activeLayer.id,
+          point: p,
+          color: fillColor,
+          tolerance: tolerance,
+          at: _now(),
+        ));
         _addRecent(fillColor);
       }
     } finally {
@@ -648,7 +679,7 @@ class DrawingDocument extends ChangeNotifier {
     _pushUndo();
     _layers.insert(_active + 1, Layer(id: _nextId++, name: name, image: baked));
     _active++;
-    _record(LayerOpEvent(LayerOp.addImage, name: name, image: image));
+    _record(LayerOpEvent(LayerOp.addImage, name: name, image: image, at: _now()));
     _say(tr.imageAddedAsLayer);
     notifyListeners();
   }
@@ -685,7 +716,7 @@ class DrawingDocument extends ChangeNotifier {
     for (var i = 0; i < layers.length && i < _layers.length; i++) {
       if (layers[i].hiddenInTimelapse) _hiddenInTimelapse.add(_layers[i].id);
     }
-    _record(LayerOpEvent(LayerOp.load, args: <num>[width, height, activeIndex ?? -1], layers: layers));
+    _record(LayerOpEvent(LayerOp.load, args: <num>[width, height, activeIndex ?? -1], layers: layers, at: _now()));
     notifyListeners();
   }
 
@@ -755,6 +786,68 @@ class DrawingDocument extends ChangeNotifier {
     return png;
   }
 
+  // ============================================================== history
+
+  DocState captureState() => DocState._(_width, _height, List<Layer>.of(_layers), _active, _nextId, _layerNumber,
+      List<_Snapshot>.of(_undo), List<_Snapshot>.of(_redo));
+
+  void restoreState(DocState s) {
+    _width = s._width;
+    _height = s._height;
+    _layers = List<Layer>.of(s._layers);
+    _active = s._active;
+    _nextId = s._nextId;
+    _layerNumber = s._layerNumber;
+    _undo
+      ..clear()
+      ..addAll(s._undo);
+    _redo
+      ..clear()
+      ..addAll(s._redo);
+  }
+
+  /// Applies one recorded event (replay only, nothing is recorded).
+  Future<void> replayEvent(TimelapseEvent e) async {
+    switch (e) {
+      case StrokeEvent():
+        replayStroke(e);
+      case FillEvent():
+        await replayFill(e);
+      case UndoEvent():
+        undo();
+      case RedoEvent():
+        redo();
+      case LayerOpEvent():
+        replayLayerOp(e);
+    }
+  }
+
+  /// Puts back the layers of an earlier moment (same canvas size), as one
+  /// undo step. The layers get new ids; the history keeps everything.
+  void restoreLayers(List<LoadedLayer> layers, {int? activeIndex}) {
+    if (layers.isEmpty) return;
+    cancelStroke();
+    _pushUndo();
+    _layers = <Layer>[
+      for (final l in layers)
+        Layer(
+          id: _nextId++,
+          name: l.name,
+          image: l.image,
+          opacity: l.opacity,
+          visible: l.visible,
+          blendMode: l.blendMode,
+        ),
+    ];
+    _active = (activeIndex ?? _layers.length - 1).clamp(0, _layers.length - 1);
+    _hiddenInTimelapse.clear();
+    for (var i = 0; i < layers.length; i++) {
+      if (layers[i].hiddenInTimelapse) _hiddenInTimelapse.add(_layers[i].id);
+    }
+    _record(LayerOpEvent(LayerOp.restore, args: <num>[activeIndex ?? -1], layers: layers, at: _now()));
+    notifyListeners();
+  }
+
   // ========================================================= time-lapse replay
 
   /// Makes [index] the active layer without recording (replay only).
@@ -792,6 +885,8 @@ class DrawingDocument extends ChangeNotifier {
         if (image != null) addImageLayer(image, name: e.name);
       case LayerOp.load:
         loadLayers(i(0), i(1), e.layers ?? const <LoadedLayer>[], activeIndex: i(2) < 0 ? null : i(2));
+      case LayerOp.restore:
+        restoreLayers(e.layers ?? const <LoadedLayer>[], activeIndex: i(0) < 0 ? null : i(0));
     }
   }
 

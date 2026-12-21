@@ -623,4 +623,137 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get redoHint => 'Redo (three-finger tap)';
+
+  @override
+  String get historyMenu => 'History (rewind, restore, branch)';
+
+  @override
+  String get historyTitle => 'History';
+
+  @override
+  String historySteps(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count steps',
+      one: '1 step',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String historySince(String date) {
+    return 'since $date';
+  }
+
+  @override
+  String historyStepOf(int step, int total) {
+    return 'Step $step / $total';
+  }
+
+  @override
+  String get histStart => 'Blank canvas';
+
+  @override
+  String histStroke(String brush) {
+    return 'Stroke · $brush';
+  }
+
+  @override
+  String histErase(String brush) {
+    return 'Eraser · $brush';
+  }
+
+  @override
+  String get histSelect => 'Select layer';
+
+  @override
+  String get histDuplicate => 'Duplicate layer';
+
+  @override
+  String get histClear => 'Clear layer';
+
+  @override
+  String get histMove => 'Reorder layers';
+
+  @override
+  String get histVisibility => 'Show / hide layer';
+
+  @override
+  String get histOpacityStart => 'Start opacity change';
+
+  @override
+  String get histOpacity => 'Layer opacity';
+
+  @override
+  String get histBlend => 'Blend mode';
+
+  @override
+  String histAddImage(String name) {
+    return 'Image \"$name\"';
+  }
+
+  @override
+  String get histLoad => 'Opened file';
+
+  @override
+  String get histRestore => 'Restored from history';
+
+  @override
+  String get historyRestore => 'Restore to here';
+
+  @override
+  String get historyBranch => 'New artwork from here';
+
+  @override
+  String get historyRecoverLayer => 'Recover a layer';
+
+  @override
+  String get historyRestored => 'Restored. Undo brings the newer version back.';
+
+  @override
+  String historyBranched(String name) {
+    return 'Created \"$name\" in the gallery';
+  }
+
+  @override
+  String branchName(String name) {
+    return '$name (branch)';
+  }
+
+  @override
+  String restoredLayerName(String name) {
+    return '$name (recovered)';
+  }
+
+  @override
+  String layerRecovered(String name) {
+    return 'Recovered layer \"$name\"';
+  }
+
+  @override
+  String get historySizeChanged =>
+      'The canvas had a different size then; use \"New artwork from here\".';
+
+  @override
+  String historyRebuilding(int done, int total) {
+    return 'Rebuilding… $done/$total';
+  }
+
+  @override
+  String get historyNow => 'Now';
+
+  @override
+  String get historyPickLayer => 'Pick a layer from that moment';
+
+  @override
+  String get historyEmpty => 'Nothing in the history yet.';
+
+  @override
+  String get historyTimeUnknown => 'time unknown';
+
+  @override
+  String historyBranchFailed(String error) {
+    return 'Couldn\'t create the artwork: $error';
+  }
 }

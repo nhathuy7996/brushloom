@@ -23,6 +23,7 @@ import '../widgets/layers_panel.dart';
 import '../widgets/side_bar.dart';
 import '../l10n/l10n.dart';
 import '../services/app_settings.dart';
+import '../history/history_screen.dart';
 
 enum _Panel { none, brush, layers, color }
 
@@ -57,7 +58,7 @@ class StudioScreen extends StatefulWidget {
   State<StudioScreen> createState() => _StudioScreenState();
 }
 
-class _StudioScreenState extends State<StudioScreen> with WidgetsBindingObserver {
+class _StudioScreenState extends State<StudioScreen> with WidgetsBindingObserver implements HistoryActions {
   final DrawingDocument doc = DrawingDocument();
   final ViewTransform view = ViewTransform();
   _Panel _panel = _Panel.none;
@@ -356,6 +357,53 @@ class _StudioScreenState extends State<StudioScreen> with WidgetsBindingObserver
     return base.isEmpty ? tr.imageDefaultName : base;
   }
 
+  void _openHistory() {
+    doc.cancelStroke();
+    setState(() => _panel = _Panel.none);
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(fullscreenDialog: true, builder: (_) => HistoryScreen(doc: doc, actions: this)),
+    );
+  }
+
+  static List<LoadedLayer> _layersOf(DrawingDocument d) => <LoadedLayer>[
+        for (final l in d.layers)
+          LoadedLayer(
+            name: l.name,
+            image: l.image,
+            opacity: l.opacity,
+            visible: l.visible,
+            blendMode: l.blendMode,
+            hiddenInTimelapse: d.isHiddenInTimelapse(l),
+            id: l.id,
+          ),
+      ];
+
+  @override
+  void restore(DrawingDocument past) => doc.restoreLayers(_layersOf(past), activeIndex: past.activeIndex);
+
+  @override
+  void recoverLayer(Layer layer) => doc.addImageLayer(layer.image, name: tr.restoredLayerName(layer.name));
+
+  @override
+  Future<String?> branch(DrawingDocument past, int steps) async {
+    final merged = await past.compositePng(transparent: true);
+    final thumb = await past.compositePng(maxEdge: 512);
+    if (merged == null || thumb == null) throw StateError(tr.renderFailed);
+    final ora = await writeOpenRaster(past, merged: merged, thumbnail: thumb);
+    // The branch keeps the history up to that moment, so it can be
+    // rewound and its time-lapse plays from the start.
+    final timelapse = await TimelapseCodec.encodeEvents(
+      doc.timelapseEvents.sublist(0, steps),
+      startWidth: doc.timelapseStartWidth,
+      startHeight: doc.timelapseStartHeight,
+    );
+    final name = tr.branchName(_project.name);
+    final info = (await widget.store.create(name: name, width: past.width, height: past.height))
+        .copyWith(layerCount: past.layers.length);
+    await widget.store.save(info, ora: ora, thumbnail: thumb, timelapse: timelapse);
+    return name;
+  }
+
   void _openTimelapse() {
     doc.cancelStroke();
     setState(() => _panel = _Panel.none);
@@ -463,6 +511,8 @@ class _StudioScreenState extends State<StudioScreen> with WidgetsBindingObserver
                           _export(transparent: false);
                         case 'png-alpha':
                           _export(transparent: true);
+                        case 'history':
+                          _openHistory();
                         case 'timelapse':
                           _openTimelapse();
                         case 'paste':
@@ -489,6 +539,7 @@ class _StudioScreenState extends State<StudioScreen> with WidgetsBindingObserver
                         const PopupMenuDivider(),
                         item('png', null, l.exportPng),
                         item('png-alpha', null, l.exportPngTransparent),
+                        item('history', null, l.historyMenu),
                         item('timelapse', null, l.menuTimelapse),
                         const PopupMenuDivider(),
                         item('fit', null, l.fitScreen),

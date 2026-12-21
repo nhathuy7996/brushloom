@@ -34,7 +34,8 @@ class TimelapseFormatException implements Exception {
 /// Events never change once recorded, so each is encoded once and cached:
 /// an autosave only encodes what was drawn since the last one.
 class TimelapseCodec {
-  static const int _version = 1;
+  /// 2: every event carries its wall-clock time (f64 ms, NaN = unknown).
+  static const int _version = 2;
   static const List<int> _magic = <int>[0x42, 0x4C, 0x54, 0x4C]; // BLTL
 
   static const int _tagStroke = 0;
@@ -47,25 +48,29 @@ class TimelapseCodec {
 
   static final Expando<Uint8List> _cache = Expando<Uint8List>('timelapse');
 
-  static Future<Uint8List> encode(DrawingDocument doc) async {
-    final events = doc.timelapseEvents;
+  static Future<Uint8List> encode(DrawingDocument doc) =>
+      encodeEvents(doc.timelapseEvents, startWidth: doc.timelapseStartWidth, startHeight: doc.timelapseStartHeight);
+
+  /// [events] from a canvas of [startWidth] x [startHeight] (e.g. the first
+  /// part of a history, for a branch).
+  static Future<Uint8List> encodeEvents(List<TimelapseEvent> events,
+      {required int startWidth, required int startHeight}) async {
     final out = BytesBuilder(copy: false);
     final head = _Writer()
       ..bytes(_magic)
       ..u32(_version)
-      ..u32(doc.timelapseStartWidth)
-      ..u32(doc.timelapseStartHeight)
+      ..u32(startWidth)
+      ..u32(startHeight)
       ..u32(events.length);
     out.add(head.take());
     for (final e in events) {
-      // Undo / redo are const singletons: their bytes are tiny, never cache.
-      final cached = e is UndoEvent || e is RedoEvent ? null : _cache[e];
+      final cached = _cache[e];
       if (cached != null) {
         out.add(cached);
         continue;
       }
       final bytes = await _encodeEvent(e);
-      if (e is! UndoEvent && e is! RedoEvent) _cache[e] = bytes;
+      _cache[e] = bytes;
       out.add(bytes);
     }
     return out.takeBytes();
@@ -73,11 +78,14 @@ class TimelapseCodec {
 
   static Future<Uint8List> _encodeEvent(TimelapseEvent e) async {
     final w = _Writer();
+    void head(int tag) => w
+      ..u8(tag)
+      ..f64(e.at?.toDouble() ?? double.nan);
     switch (e) {
       case StrokeEvent():
         final s = e.stroke;
+        head(_tagStroke);
         w
-          ..u8(_tagStroke)
           ..u32(e.layerIndex)
           ..u32(e.layerId)
           ..u8(s.brush.index)
@@ -96,8 +104,8 @@ class TimelapseCodec {
             ..u32(i < e.timesMs.length ? e.timesMs[i] : (e.timesMs.isEmpty ? 0 : e.timesMs.last));
         }
       case FillEvent():
+        head(_tagFill);
         w
-          ..u8(_tagFill)
           ..u32(e.layerIndex)
           ..u32(e.layerId)
           ..f32(e.point.dx)
@@ -105,12 +113,12 @@ class TimelapseCodec {
           ..u32(e.color.toARGB32())
           ..f32(e.tolerance);
       case UndoEvent():
-        w.u8(_tagUndo);
+        head(_tagUndo);
       case RedoEvent():
-        w.u8(_tagRedo);
+        head(_tagRedo);
       case LayerOpEvent():
+        head(_tagLayerOp);
         w
-          ..u8(_tagLayerOp)
           ..u8(e.op.index)
           ..u8(e.args.length);
         for (final a in e.args) {
@@ -150,6 +158,11 @@ class TimelapseCodec {
     final events = <TimelapseEvent>[];
     for (var n = 0; n < count; n++) {
       final tag = r.u8();
+      int? at;
+      if (version >= 2) {
+        final t = r.f64();
+        at = t.isNaN ? null : t.round();
+      }
       switch (tag) {
         case _tagStroke:
           final layerIndex = r.u32();
@@ -174,6 +187,7 @@ class TimelapseCodec {
             layerId: layerId,
             stroke: stroke,
             timesMs: List<int>.unmodifiable(times),
+            at: at,
           ));
         case _tagFill:
           events.add(FillEvent(
@@ -182,11 +196,12 @@ class TimelapseCodec {
             point: ui.Offset(r.f32(), r.f32()),
             color: ui.Color(r.u32()),
             tolerance: r.f32(),
+            at: at,
           ));
         case _tagUndo:
-          events.add(const UndoEvent());
+          events.add(UndoEvent(at: at));
         case _tagRedo:
-          events.add(const RedoEvent());
+          events.add(RedoEvent(at: at));
         case _tagLayerOp:
           final opIndex = r.u8();
           if (opIndex >= LayerOp.values.length) throw TimelapseFormatException(tr.tlUnknownOp);
@@ -216,7 +231,7 @@ class TimelapseCodec {
               ));
             }
           }
-          events.add(LayerOpEvent(LayerOp.values[opIndex], args: args, name: name, image: image, layers: layers));
+          events.add(LayerOpEvent(LayerOp.values[opIndex], args: args, name: name, image: image, layers: layers, at: at));
         default:
           throw TimelapseFormatException(tr.tlUnknownEvent(tag));
       }
