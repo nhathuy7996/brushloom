@@ -860,7 +860,7 @@ abstract class AppLocalizations {
   /// No description provided for @streamLineHint.
   ///
   /// In en, this message translates to:
-  /// **'The line trails the pencil on a string and catches up when you lift. Removes small wobbles.'**
+  /// **'The line trails the pencil on a string. Removes small wobbles.'**
   String get streamLineHint;
 
   /// No description provided for @stabilization.
@@ -1660,6 +1660,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Assistant: clean up'**
   String get histAssistClean;
+
+  /// No description provided for @finishToPen.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish line to the pencil'**
+  String get finishToPen;
+
+  /// No description provided for @finishToPenOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off: the line ends where it is, like Procreate'**
+  String get finishToPenOff;
+
+  /// No description provided for @finishToPenOn.
+  ///
+  /// In en, this message translates to:
+  /// **'On: on lift the line runs on to the lift point'**
+  String get finishToPenOn;
+
+  /// No description provided for @finishToPenHint.
+  ///
+  /// In en, this message translates to:
+  /// **'With StreamLine the line trails the pencil. Off, lifting stops the line where you see it, so the end is easy to place. On, it catches up to the lift point, which can flick.'**
+  String get finishToPenHint;
 }
 
 class _AppLocalizationsDelegate

@@ -5,6 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mydraw/engine/flood_fill.dart';
 import 'package:mydraw/engine/stabilizer.dart';
 import 'package:mydraw/models/stroke.dart';
+import 'package:mydraw/state/document.dart';
+import 'package:mydraw/timelapse/timelapse_events.dart';
 
 void main() {
   test('flood fill stays inside a closed box', () {
@@ -63,8 +65,28 @@ void main() {
     expect(s.finish(), isEmpty);
   });
 
-  test('StreamLine trails the pencil, then catches up exactly on lift', () {
+  test('by default lifting ends the line where it is drawn: no flick to the pencil', () {
     final s = Stabilizer(const SmoothingSettings(streamLine: 0.8));
+    final out = run(s, (t) => Offset(t * 600, 0), hz: 240, seconds: 0.25);
+    expect(out[250]!.dx, lessThan(150 - 5), reason: 'the line trails the pencil while drawing');
+    expect(s.finish(), isEmpty, reason: 'nothing is added on lift');
+
+    // Through the document: the committed stroke ends at the last drawn point.
+    final doc = DrawingDocument(width: 400, height: 100)
+      ..setSmoothing(const SmoothingSettings(streamLine: 0.8, stabilization: 0.4, motionFiltering: 0.3));
+    doc.beginStroke(pt(10, 50), timeMs: 0, screenScale: 1);
+    for (var i = 1; i <= 60; i++) {
+      doc.extendStroke(pt(10 + i * 5.0, 50), timeMs: i * 4.0);
+    }
+    final drawn = doc.currentStroke!.points.last.position;
+    doc.endStroke();
+    final stroke = (doc.timelapseEvents.last as StrokeEvent).stroke;
+    expect(stroke.points.last.position, drawn);
+    expect(drawn.dx, lessThan(310), reason: 'it stopped short of the pencil (x = 310)');
+  });
+
+  test('finish to the pencil: StreamLine catches up exactly on lift', () {
+    final s = Stabilizer(const SmoothingSettings(streamLine: 0.8, finishToPen: true));
     final out = run(s, (t) => Offset(t * 600, 0), hz: 240, seconds: 0.25);
     final last = out[250]!;
     expect(last.dx, lessThan(150 - 5), reason: 'lags behind the pencil');
@@ -76,8 +98,9 @@ void main() {
     }
   });
 
-  test('a quick flick with strong smoothing still ends where the pencil stopped', () {
-    const strong = SmoothingSettings(streamLine: 0.85, stabilization: 0.5, motionFiltering: 0.5, expression: 0.3);
+  test('finish to the pencil: a quick flick with strong smoothing ends where the pencil stopped', () {
+    const strong = SmoothingSettings(
+        streamLine: 0.85, stabilization: 0.5, motionFiltering: 0.5, expression: 0.3, finishToPen: true);
     final s = Stabilizer(strong, screenScale: 0.22)..start(pt(200, 600), timeMs: 1000);
     for (var i = 1; i <= 5; i++) {
       s.add(pt(200 + i * 300, 600 + i * 10), timeMs: 1000 + i * 6.0);

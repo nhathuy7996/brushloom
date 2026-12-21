@@ -192,7 +192,8 @@ class _SmoothingControls extends StatelessWidget {
                 label: Text(label),
                 visualDensity: VisualDensity.compact,
                 selected: _same(s, preset),
-                onSelected: (_) => doc.setSmoothing(preset),
+                // A preset sets the feel; how the line ends stays the user's choice.
+                onSelected: (_) => doc.setSmoothing(preset.copyWith(finishToPen: s.finishToPen)),
               ),
           ],
         ),
@@ -205,6 +206,20 @@ class _SmoothingControls extends StatelessWidget {
         slider(context.l10n.expression, context.l10n.expressionHint, s.expression,
             (v) => doc.setSmoothing(s.copyWith(expression: v)),
             enabled: s.motionFiltering > 0),
+        Tooltip(
+          message: context.l10n.finishToPenHint,
+          child: SwitchListTile(
+            dense: true,
+            contentPadding: EdgeInsets.zero,
+            title: Text(context.l10n.finishToPen, style: const TextStyle(fontSize: 13)),
+            subtitle: Text(
+              s.finishToPen ? context.l10n.finishToPenOn : context.l10n.finishToPenOff,
+              style: const TextStyle(fontSize: 11, color: Colors.white54),
+            ),
+            value: s.finishToPen,
+            onChanged: s.isOff ? null : (v) => doc.setSmoothing(s.copyWith(finishToPen: v)),
+          ),
+        ),
       ],
     );
   }

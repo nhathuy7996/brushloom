@@ -466,7 +466,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get streamLineHint =>
-      'Nét đi theo bút như kéo bằng sợi dây, tự bắt kịp khi nhấc bút. Khử gợn nhỏ.';
+      'Nét đi theo bút như kéo bằng sợi dây. Khử gợn nhỏ.';
 
   @override
   String get stabilization => 'Ổn định';
@@ -923,4 +923,17 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get histAssistClean => 'Trợ lý: làm sạch nét';
+
+  @override
+  String get finishToPen => 'Kéo nét tới chỗ nhấc bút';
+
+  @override
+  String get finishToPenOff => 'Tắt: nét dừng đúng chỗ đang vẽ, như Procreate';
+
+  @override
+  String get finishToPenOn => 'Bật: khi nhấc bút, nét chạy tiếp tới chỗ nhấc';
+
+  @override
+  String get finishToPenHint =>
+      'Khi có StreamLine, nét đi sau đầu bút. Tắt: nhấc bút là nét dừng đúng chỗ bạn thấy, dễ đặt điểm kết thúc. Bật: nét bắt kịp chỗ nhấc bút, có thể bị vẩy.';
 }

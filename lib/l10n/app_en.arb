@@ -364,7 +364,7 @@
   "presetLineArt": "Line art",
   "presetVerySmooth": "Very smooth",
   "streamLine": "StreamLine",
-  "streamLineHint": "The line trails the pencil on a string and catches up when you lift. Removes small wobbles.",
+  "streamLineHint": "The line trails the pencil on a string. Removes small wobbles.",
   "stabilization": "Stabilization",
   "stabilizationHint": "Averages the stroke, more the faster you draw: fast strokes come out straight and evenly curved.",
   "motionFiltering": "Motion filter",
@@ -669,5 +669,9 @@
       }
     }
   },
-  "histAssistClean": "Assistant: clean up"
+  "histAssistClean": "Assistant: clean up",
+  "finishToPen": "Finish line to the pencil",
+  "finishToPenOff": "Off: the line ends where it is, like Procreate",
+  "finishToPenOn": "On: on lift the line runs on to the lift point",
+  "finishToPenHint": "With StreamLine the line trails the pencil. Off, lifting stops the line where you see it, so the end is easy to place. On, it catches up to the lift point, which can flick."
 }

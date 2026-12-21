@@ -490,7 +490,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get streamLineHint =>
-      'The line trails the pencil on a string and catches up when you lift. Removes small wobbles.';
+      'The line trails the pencil on a string. Removes small wobbles.';
 
   @override
   String get stabilization => 'Stabilization';
@@ -964,4 +964,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get histAssistClean => 'Assistant: clean up';
+
+  @override
+  String get finishToPen => 'Finish line to the pencil';
+
+  @override
+  String get finishToPenOff => 'Off: the line ends where it is, like Procreate';
+
+  @override
+  String get finishToPenOn => 'On: on lift the line runs on to the lift point';
+
+  @override
+  String get finishToPenHint =>
+      'With StreamLine the line trails the pencil. Off, lifting stops the line where you see it, so the end is easy to place. On, it catches up to the lift point, which can flick.';
 }

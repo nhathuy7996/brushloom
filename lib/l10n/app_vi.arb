@@ -127,7 +127,7 @@
   "presetLineArt": "Line art",
   "presetVerySmooth": "Rất mượt",
   "streamLine": "StreamLine",
-  "streamLineHint": "Nét đi theo bút như kéo bằng sợi dây, tự bắt kịp khi nhấc bút. Khử gợn nhỏ.",
+  "streamLineHint": "Nét đi theo bút như kéo bằng sợi dây. Khử gợn nhỏ.",
   "stabilization": "Ổn định",
   "stabilizationHint": "Lấy trung bình nét, càng vẽ nhanh càng mạnh: kéo nhanh ra đường thẳng, cong đều.",
   "motionFiltering": "Lọc rung",
@@ -260,5 +260,9 @@
   "assistWorking": "Đang xử lý…",
   "assistFailed": "Trợ lý không làm được: {error}",
   "histAssistFlats": "Trợ lý: {name}",
-  "histAssistClean": "Trợ lý: làm sạch nét"
+  "histAssistClean": "Trợ lý: làm sạch nét",
+  "finishToPen": "Kéo nét tới chỗ nhấc bút",
+  "finishToPenOff": "Tắt: nét dừng đúng chỗ đang vẽ, như Procreate",
+  "finishToPenOn": "Bật: khi nhấc bút, nét chạy tiếp tới chỗ nhấc",
+  "finishToPenHint": "Khi có StreamLine, nét đi sau đầu bút. Tắt: nhấc bút là nét dừng đúng chỗ bạn thấy, dễ đặt điểm kết thúc. Bật: nét bắt kịp chỗ nhấc bút, có thể bị vẩy."
 }

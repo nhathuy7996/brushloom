@@ -10,10 +10,11 @@ class SmoothingSettings {
     this.stabilization = 0,
     this.motionFiltering = 0,
     this.expression = 0.5,
+    this.finishToPen = false,
   });
 
-  /// The line trails the pencil on a short "string" and catches up when the
-  /// pencil lifts. Removes small wobbles, keeps the line flowing.
+  /// The line trails the pencil on a short "string". Removes small wobbles,
+  /// keeps the line flowing.
   final double streamLine;
 
   /// Averages the stroke, more the faster you draw: flattens fast lines.
@@ -25,23 +26,36 @@ class SmoothingSettings {
   /// With [motionFiltering]: lets quick flicks through for a livelier line.
   final double expression;
 
+  /// On lift, draw on to where the pencil left the glass. Off (as in
+  /// Procreate) the line ends where it is: no flick to the lift point, so
+  /// the end lands where the artist sees it.
+  final bool finishToPen;
+
   bool get isOff => streamLine <= 0 && stabilization <= 0 && motionFiltering <= 0;
 
-  SmoothingSettings copyWith({double? streamLine, double? stabilization, double? motionFiltering, double? expression}) =>
+  SmoothingSettings copyWith({
+    double? streamLine,
+    double? stabilization,
+    double? motionFiltering,
+    double? expression,
+    bool? finishToPen,
+  }) =>
       SmoothingSettings(
         streamLine: _clamp(streamLine ?? this.streamLine),
         stabilization: _clamp(stabilization ?? this.stabilization),
         motionFiltering: _clamp(motionFiltering ?? this.motionFiltering),
         expression: _clamp(expression ?? this.expression),
+        finishToPen: finishToPen ?? this.finishToPen,
       );
 
   static double _clamp(double v) => v < 0 ? 0 : (v > 1 ? 1 : v);
 
-  Map<String, double> toJson() => <String, double>{
+  Map<String, Object> toJson() => <String, Object>{
         'streamLine': streamLine,
         'stabilization': stabilization,
         'motionFiltering': motionFiltering,
         'expression': expression,
+        'finishToPen': finishToPen,
       };
 
   static SmoothingSettings? fromJson(Object? json) {
@@ -53,6 +67,7 @@ class SmoothingSettings {
       stabilization: v('stabilization', d.stabilization),
       motionFiltering: v('motionFiltering', d.motionFiltering),
       expression: v('expression', d.expression),
+      finishToPen: json['finishToPen'] == true,
     );
   }
 
@@ -62,10 +77,11 @@ class SmoothingSettings {
       other.streamLine == streamLine &&
       other.stabilization == stabilization &&
       other.motionFiltering == motionFiltering &&
-      other.expression == expression;
+      other.expression == expression &&
+      other.finishToPen == finishToPen;
 
   @override
-  int get hashCode => Object.hash(streamLine, stabilization, motionFiltering, expression);
+  int get hashCode => Object.hash(streamLine, stabilization, motionFiltering, expression, finishToPen);
 }
 
 /// Smooths pencil input in three stages, in this order:
@@ -158,14 +174,16 @@ class Stabilizer {
     return _out!;
   }
 
-  /// When the pencil lifts, the line keeps easing to where it really ended
-  /// (with the string shortening), like Procreate's StreamLine catch-up.
+  /// Points to add when the pencil lifts.
+  ///
+  /// By default none: the line ends where it is drawn, like Procreate. With
+  /// [SmoothingSettings.finishToPen] the line eases on to where the pencil
+  /// really stopped (the string shortening), even after a quick stroke whose
+  /// filters are still far behind.
   List<StrokePoint> finish() {
-    // Ease to where the pencil really stopped, not to the filtered position:
-    // after a quick stroke the filters can still be far behind.
     final target = _raw;
     final tip = _tip;
-    if (target == null || tip == null || settings.isOff) return const <StrokePoint>[];
+    if (target == null || tip == null || settings.isOff || !settings.finishToPen) return const <StrokePoint>[];
     final out = <StrokePoint>[];
     var string = _string;
     const dt = 0.008;
