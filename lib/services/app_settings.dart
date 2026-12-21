@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import '../engine/stabilizer.dart';
+import '../timelapse/timelapse_style.dart';
 import 'blob_store.dart';
 
 /// App-wide preferences, saved next to the artworks (key [_key], which is
@@ -40,6 +41,36 @@ class AppSettings extends ChangeNotifier {
   SmoothingSettings _smoothing = const SmoothingSettings();
   SmoothingSettings get smoothing => _smoothing;
 
+  /// Time-lapse export preferences (the same handle on every video).
+  String _watermarkText = '';
+  String get watermarkText => _watermarkText;
+  WatermarkCorner _watermarkCorner = WatermarkCorner.bottomRight;
+  WatermarkCorner get watermarkCorner => _watermarkCorner;
+  double _watermarkOpacity = 0.85;
+  double get watermarkOpacity => _watermarkOpacity;
+  TimelapseFormat _timelapseFormat = TimelapseFormat.original;
+  TimelapseFormat get timelapseFormat => _timelapseFormat;
+  bool _followCamera = false;
+  bool get followCamera => _followCamera;
+
+  void setWatermark({String? text, WatermarkCorner? corner, double? opacity}) {
+    _watermarkText = text ?? _watermarkText;
+    _watermarkCorner = corner ?? _watermarkCorner;
+    _watermarkOpacity = (opacity ?? _watermarkOpacity).clamp(0.1, 1.0);
+    _changed();
+  }
+
+  void setTimelapseFormat(TimelapseFormat format, {bool? followCamera}) {
+    _timelapseFormat = format;
+    _followCamera = followCamera ?? _followCamera;
+    _changed();
+  }
+
+  void setFollowCamera(bool on) {
+    _followCamera = on;
+    _changed();
+  }
+
   void setLanguage(String? code) {
     if (code == _languageCode) return;
     _languageCode = code;
@@ -55,6 +86,7 @@ class AppSettings extends ChangeNotifier {
   void _changed() {
     notifyListeners();
     // Sliders send many changes: write once they settle.
+    if (_blobs == null) return;
     _saveTimer?.cancel();
     _saveTimer = Timer(const Duration(milliseconds: 600), _save);
   }
@@ -72,6 +104,12 @@ class AppSettings extends ChangeNotifier {
   Map<String, Object?> _toJson() => <String, Object?>{
         'language': _languageCode,
         'smoothing': _smoothing.toJson(),
+        'watermark': <String, Object?>{
+          'text': _watermarkText,
+          'corner': _watermarkCorner.name,
+          'opacity': _watermarkOpacity,
+        },
+        'timelapse': <String, Object?>{'format': _timelapseFormat.name, 'follow': _followCamera},
       };
 
   void _fromJson(Object? json) {
@@ -80,6 +118,24 @@ class AppSettings extends ChangeNotifier {
     _languageCode = lang == 'en' || lang == 'vi' ? lang as String : null;
     final smoothing = SmoothingSettings.fromJson(json['smoothing']);
     if (smoothing != null) _smoothing = smoothing;
+    T? byName<T extends Enum>(List<T> values, Object? name) {
+      for (final v in values) {
+        if (v.name == name) return v;
+      }
+      return null;
+    }
+
+    final wm = json['watermark'];
+    if (wm is Map) {
+      if (wm['text'] is String) _watermarkText = wm['text'] as String;
+      _watermarkCorner = byName(WatermarkCorner.values, wm['corner']) ?? _watermarkCorner;
+      if (wm['opacity'] is num) _watermarkOpacity = (wm['opacity'] as num).toDouble().clamp(0.1, 1.0);
+    }
+    final tl = json['timelapse'];
+    if (tl is Map) {
+      _timelapseFormat = byName(TimelapseFormat.values, tl['format']) ?? _timelapseFormat;
+      if (tl['follow'] is bool) _followCamera = tl['follow'] as bool;
+    }
   }
 
   @override

@@ -1318,6 +1318,144 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t create the artwork: {error}'**
   String historyBranchFailed(String error);
+
+  /// No description provided for @tlLength.
+  ///
+  /// In en, this message translates to:
+  /// **'Length'**
+  String get tlLength;
+
+  /// No description provided for @tlFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'Frame'**
+  String get tlFormat;
+
+  /// No description provided for @fmtOriginal.
+  ///
+  /// In en, this message translates to:
+  /// **'Canvas'**
+  String get fmtOriginal;
+
+  /// No description provided for @fmtPortrait.
+  ///
+  /// In en, this message translates to:
+  /// **'9:16'**
+  String get fmtPortrait;
+
+  /// No description provided for @fmtSquare.
+  ///
+  /// In en, this message translates to:
+  /// **'1:1'**
+  String get fmtSquare;
+
+  /// No description provided for @fmtPortraitHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Portrait for TikTok, Reels and Shorts'**
+  String get fmtPortraitHint;
+
+  /// No description provided for @followCam.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow-cam'**
+  String get followCam;
+
+  /// No description provided for @followCamHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Zooms in where you draw and pulls back to the whole picture at the end.'**
+  String get followCamHint;
+
+  /// No description provided for @trimAndSpeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Trim & speed'**
+  String get trimAndSpeed;
+
+  /// No description provided for @trimHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag the two handles to cut the start and end. Tap the bar to place the marker and pick a segment.'**
+  String get trimHint;
+
+  /// No description provided for @segmentInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Segment {n} of {count}'**
+  String segmentInfo(int n, int count);
+
+  /// No description provided for @splitHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Split at marker'**
+  String get splitHere;
+
+  /// No description provided for @mergeNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Join with next'**
+  String get mergeNext;
+
+  /// No description provided for @resetEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset'**
+  String get resetEdit;
+
+  /// No description provided for @watermarkSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Watermark & signature'**
+  String get watermarkSection;
+
+  /// No description provided for @watermarkTextLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Text, e.g. @yourname'**
+  String get watermarkTextLabel;
+
+  /// No description provided for @signatureLayer.
+  ///
+  /// In en, this message translates to:
+  /// **'Signature from a layer'**
+  String get signatureLayer;
+
+  /// No description provided for @signatureNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get signatureNone;
+
+  /// No description provided for @signatureHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tip: sign on its own layer and hide it from the time-lapse, so it is stamped on the video but not drawn in it.'**
+  String get signatureHint;
+
+  /// No description provided for @signatureEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'That layer is empty'**
+  String get signatureEmpty;
+
+  /// No description provided for @watermarkCorner.
+  ///
+  /// In en, this message translates to:
+  /// **'Corner'**
+  String get watermarkCorner;
+
+  /// No description provided for @watermarkOpacity.
+  ///
+  /// In en, this message translates to:
+  /// **'Opacity {percent}%'**
+  String watermarkOpacity(int percent);
+
+  /// No description provided for @videoLength.
+  ///
+  /// In en, this message translates to:
+  /// **'Video {length}'**
+  String videoLength(String length);
 }
 
 class _AppLocalizationsDelegate

@@ -540,5 +540,52 @@
         "type": "String"
       }
     }
+  },
+  "tlLength": "Length",
+  "tlFormat": "Frame",
+  "fmtOriginal": "Canvas",
+  "fmtPortrait": "9:16",
+  "fmtSquare": "1:1",
+  "fmtPortraitHint": "Portrait for TikTok, Reels and Shorts",
+  "followCam": "Follow-cam",
+  "followCamHint": "Zooms in where you draw and pulls back to the whole picture at the end.",
+  "trimAndSpeed": "Trim & speed",
+  "trimHint": "Drag the two handles to cut the start and end. Tap the bar to place the marker and pick a segment.",
+  "segmentInfo": "Segment {n} of {count}",
+  "@segmentInfo": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "splitHere": "Split at marker",
+  "mergeNext": "Join with next",
+  "resetEdit": "Reset",
+  "watermarkSection": "Watermark & signature",
+  "watermarkTextLabel": "Text, e.g. @yourname",
+  "signatureLayer": "Signature from a layer",
+  "signatureNone": "None",
+  "signatureHint": "Tip: sign on its own layer and hide it from the time-lapse, so it is stamped on the video but not drawn in it.",
+  "signatureEmpty": "That layer is empty",
+  "watermarkCorner": "Corner",
+  "watermarkOpacity": "Opacity {percent}%",
+  "@watermarkOpacity": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "videoLength": "Video {length}",
+  "@videoLength": {
+    "placeholders": {
+      "length": {
+        "type": "String"
+      }
+    }
   }
 }

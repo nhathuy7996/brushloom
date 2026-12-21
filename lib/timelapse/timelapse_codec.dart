@@ -316,7 +316,9 @@ class _Reader {
     final n = u32();
     if (n == TimelapseCodec._none) return null;
     _need(n);
-    final b = Uint8List.sublistView(_bytes, _pos, _pos + n);
+    // A copy, not a view: the web image decoder reads the view's whole
+    // underlying buffer, so a PNG in the middle of the file failed there.
+    final b = _bytes.sublist(_pos, _pos + n);
     _pos += n;
     return b;
   }

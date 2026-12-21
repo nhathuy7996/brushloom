@@ -408,7 +408,8 @@ class _StudioScreenState extends State<StudioScreen> with WidgetsBindingObserver
     doc.cancelStroke();
     setState(() => _panel = _Panel.none);
     Navigator.of(context).push(
-      MaterialPageRoute<void>(fullscreenDialog: true, builder: (_) => TimelapseScreen(doc: doc)),
+      MaterialPageRoute<void>(fullscreenDialog: true, builder: (_) => TimelapseScreen(doc: doc, settings: widget.settings, name: _project.name),
+      ),
     );
   }
 

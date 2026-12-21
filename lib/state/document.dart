@@ -903,16 +903,31 @@ class DrawingDocument extends ChangeNotifier {
   /// One video frame: visible layers except [hiddenIds], on white paper,
   /// scaled to [outWidth] x [outHeight]. [partial] is drawn into the active
   /// layer (a stroke that is still being drawn in the video).
+  ///
+  /// [view] (canvas coordinates, same shape as the output) is the part of
+  /// the canvas to show, for a zooming camera; around the paper is
+  /// [background]. [overlay] then draws in output pixels (a watermark).
   ui.Image renderVideoFrame({
     required int outWidth,
     required int outHeight,
     required Set<int> hiddenIds,
     Stroke? partial,
+    Rect? view,
+    Color background = const Color(0xFF1C1C1E),
+    void Function(Canvas canvas, Size out)? overlay,
   }) {
     final recorder = ui.PictureRecorder();
     final c = Canvas(recorder);
-    c.scale(outWidth / width, outHeight / height);
     final rect = Offset.zero & size;
+    c.save();
+    if (view == null) {
+      c.scale(outWidth / width, outHeight / height);
+    } else {
+      c.drawPaint(Paint()..color = background);
+      c.scale(outWidth / view.width, outHeight / view.height);
+      c.translate(-view.left, -view.top);
+      c.clipRect(rect);
+    }
     c.drawRect(rect, Paint()..color = Colors.white);
     for (var i = 0; i < _layers.length; i++) {
       final l = _layers[i];
@@ -927,6 +942,8 @@ class DrawingDocument extends ChangeNotifier {
         c.drawImage(l.image, Offset.zero, paint);
       }
     }
+    c.restore();
+    overlay?.call(c, Size(outWidth.toDouble(), outHeight.toDouble()));
     final picture = recorder.endRecording();
     final image = picture.toImageSync(outWidth, outHeight);
     picture.dispose();

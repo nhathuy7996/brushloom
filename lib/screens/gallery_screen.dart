@@ -106,7 +106,8 @@ class _GalleryScreenState extends State<GalleryScreen> {
     try {
       final bytes = initial == null ? null : await _store!.readTimelapse(info.id);
       if (bytes != null) timelapse = await TimelapseCodec.decode(bytes);
-    } catch (_) {
+    } catch (e, st) {
+      debugPrint('time-lapse of ${info.id} not read: $e\n$st');
       timelapseLost = true;
     }
     if (!mounted) return;

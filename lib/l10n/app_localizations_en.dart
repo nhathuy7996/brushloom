@@ -756,4 +756,82 @@ class AppLocalizationsEn extends AppLocalizations {
   String historyBranchFailed(String error) {
     return 'Couldn\'t create the artwork: $error';
   }
+
+  @override
+  String get tlLength => 'Length';
+
+  @override
+  String get tlFormat => 'Frame';
+
+  @override
+  String get fmtOriginal => 'Canvas';
+
+  @override
+  String get fmtPortrait => '9:16';
+
+  @override
+  String get fmtSquare => '1:1';
+
+  @override
+  String get fmtPortraitHint => 'Portrait for TikTok, Reels and Shorts';
+
+  @override
+  String get followCam => 'Follow-cam';
+
+  @override
+  String get followCamHint =>
+      'Zooms in where you draw and pulls back to the whole picture at the end.';
+
+  @override
+  String get trimAndSpeed => 'Trim & speed';
+
+  @override
+  String get trimHint =>
+      'Drag the two handles to cut the start and end. Tap the bar to place the marker and pick a segment.';
+
+  @override
+  String segmentInfo(int n, int count) {
+    return 'Segment $n of $count';
+  }
+
+  @override
+  String get splitHere => 'Split at marker';
+
+  @override
+  String get mergeNext => 'Join with next';
+
+  @override
+  String get resetEdit => 'Reset';
+
+  @override
+  String get watermarkSection => 'Watermark & signature';
+
+  @override
+  String get watermarkTextLabel => 'Text, e.g. @yourname';
+
+  @override
+  String get signatureLayer => 'Signature from a layer';
+
+  @override
+  String get signatureNone => 'None';
+
+  @override
+  String get signatureHint =>
+      'Tip: sign on its own layer and hide it from the time-lapse, so it is stamped on the video but not drawn in it.';
+
+  @override
+  String get signatureEmpty => 'That layer is empty';
+
+  @override
+  String get watermarkCorner => 'Corner';
+
+  @override
+  String watermarkOpacity(int percent) {
+    return 'Opacity $percent%';
+  }
+
+  @override
+  String videoLength(String length) {
+    return 'Video $length';
+  }
 }

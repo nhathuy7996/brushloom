@@ -727,4 +727,82 @@ class AppLocalizationsVi extends AppLocalizations {
   String historyBranchFailed(String error) {
     return 'Không tạo được tác phẩm: $error';
   }
+
+  @override
+  String get tlLength => 'Thời lượng';
+
+  @override
+  String get tlFormat => 'Khung hình';
+
+  @override
+  String get fmtOriginal => 'Như canvas';
+
+  @override
+  String get fmtPortrait => '9:16';
+
+  @override
+  String get fmtSquare => '1:1';
+
+  @override
+  String get fmtPortraitHint => 'Dọc cho TikTok, Reels, Shorts';
+
+  @override
+  String get followCam => 'Camera theo nét vẽ';
+
+  @override
+  String get followCamHint =>
+      'Tự zoom vào chỗ đang vẽ, cuối video lùi ra cho thấy cả bức tranh.';
+
+  @override
+  String get trimAndSpeed => 'Cắt & tốc độ';
+
+  @override
+  String get trimHint =>
+      'Kéo hai đầu để cắt phần đầu / cuối. Chạm vào thanh để đặt vạch và chọn đoạn.';
+
+  @override
+  String segmentInfo(int n, int count) {
+    return 'Đoạn $n / $count';
+  }
+
+  @override
+  String get splitHere => 'Chia tại vạch';
+
+  @override
+  String get mergeNext => 'Gộp với đoạn sau';
+
+  @override
+  String get resetEdit => 'Đặt lại';
+
+  @override
+  String get watermarkSection => 'Watermark & chữ ký';
+
+  @override
+  String get watermarkTextLabel => 'Chữ, vd. @tencuaban';
+
+  @override
+  String get signatureLayer => 'Chữ ký từ một lớp';
+
+  @override
+  String get signatureNone => 'Không dùng';
+
+  @override
+  String get signatureHint =>
+      'Mẹo: ký trên một lớp riêng và ẩn lớp đó khỏi time-lapse: chữ ký được đóng lên video mà không bị vẽ lại trong video.';
+
+  @override
+  String get signatureEmpty => 'Lớp này trống';
+
+  @override
+  String get watermarkCorner => 'Góc';
+
+  @override
+  String watermarkOpacity(int percent) {
+    return 'Độ đậm $percent%';
+  }
+
+  @override
+  String videoLength(String length) {
+    return 'Video $length';
+  }
 }
