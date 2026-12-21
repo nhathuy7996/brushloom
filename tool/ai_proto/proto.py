@@ -45,10 +45,13 @@ PRICES = {
     "gpt-image-2.6-sunburst": {"text_in": 5.00, "image_in": 8.00, "image_out": 30.00},
     "gpt-image-2.6-flare": {"text_in": 5.00, "image_in": 8.00, "image_out": 30.00},
     "gpt-4.1-mini": {"text_in": 0.40, "image_in": 0.40, "text_out": 1.60},
+    "gpt-5.6-terra": {"text_in": 2.00, "image_in": 2.00, "text_out": 12.00},
+    "gpt-5.4-mini": {"text_in": 0.75, "image_in": 0.75, "text_out": 4.50},
 }
 
 IMAGE_MODEL = "gpt-image-2.6-sunburst"
-VISION_MODEL = "gpt-4.1-mini"
+VISION_MODEL = "gpt-5.6-terra"
+VISION_FALLBACK = "gpt-4.1-mini"
 
 SHEET_PROMPT = """The attached image shows a 2D cartoon game character (ignore the background, other objects, the ground shadow and any glow effects).
 
@@ -61,14 +64,14 @@ Make a CUT-OUT SPRITE SHEET of this exact character for 2D skeletal animation ri
 - No text, no labels, no grid, no shadows."""
 
 LIST_PROMPT = """This image shows a 2D cartoon game character (ignore the background, other objects, ground shadow and glow effects).
-List the separate parts an animator would cut it into for 2D skeletal rigging: head (with ears and face; keep facial features on the head), torso/body, each visible arm, each leg/foot, tail if any, and every held prop (e.g. a weapon) as its own part. Only parts of this character.
+List the separate parts an animator would cut it into for 2D skeletal rigging: head (with ears and face; keep facial features on the head), torso/body, EVERY arm (also an arm that is mostly hidden or only shows a hand holding something), each leg/foot, tail if any, and every held prop (e.g. a weapon) as its own part. Only parts of this character. Look carefully: a short stubby arm in front of the body is still an arm. Name arms and legs by depth: _front (nearer the viewer) and _back.
 For each part give: "name" (short snake_case, e.g. head, body, arm_front, arm_back, leg_front, leg_back, sword), "description" (one short sentence saying where it is in the image and what it looks like, so it can be found), "z" drawing order (0 = furthest back), and its joint/pivot (where it attaches to its parent: neck, shoulder, hip, grip) as fractions of the WHOLE image: "px" from the left, "py" from the top.
 Answer with JSON only: {"parts":[{"name":"head","description":"...","z":3,"px":0.5,"py":0.4}, ...]}"""
 
 PART_PROMPT = """Keep ONLY this part of the character: {name}: {description}
 Remove everything else (the rest of the character, the background, other objects, the ground shadow and glow) so it is fully transparent.
 Where the {name} is hidden behind other parts ({others}), draw the hidden portion in, so the {name} is COMPLETE on its own and can be rotated around its joint for animation.
-Keep the {name} at EXACTLY the same position, size and orientation in the frame as in the input image, and keep the exact same art style: same outline colour and thickness, same flat colours and shading. Do not redraw or move what is visible; only add what was hidden. No text, no shadow."""
+Keep the {name} at EXACTLY the same position, size and orientation in the frame as in the input image, and keep the exact same art style: same outline colour and thickness, same flat colours and shading. Do not redraw or move what is visible; only add what was hidden. Draw only the {name} itself: no features that belong to other parts (for example no face, snout or ears on a body, no hand or prop on an arm unless it is part of the arm). No text, no shadow."""
 
 VISION_PROMPT = """Image 1 is a cartoon character. Image 2 is a cut-out sheet of its parts, each marked with a red number.
 For every numbered part return: what it is (short snake_case name like head, body, arm_front, arm_back, leg_front, leg_back, sword), its drawing order "z" (0 = furthest back, higher = in front) as it appears in image 1, and its joint/pivot point where it attaches to the parent part (e.g. neck for the head, shoulder for an arm, hip for a leg, grip for a held prop), as fractions (0..1) of that part's own box: px from its left, py from its top. Mark "use": false for anything that is not a character part (stray marks, duplicates).
@@ -89,7 +92,7 @@ def api_key() -> str:
     return key
 
 
-def _post(url: str, body: bytes, content_type: str, timeout: int = 600) -> dict:
+def _post(url: str, body: bytes, content_type: str, timeout: int = 600, fatal: bool = True) -> dict:
     req = urllib.request.Request(url, data=body, method="POST")
     req.add_header("Authorization", f"Bearer {api_key()}")
     req.add_header("Content-Type", content_type)
@@ -97,7 +100,10 @@ def _post(url: str, body: bytes, content_type: str, timeout: int = 600) -> dict:
         with urllib.request.urlopen(req, timeout=timeout) as r:
             return json.loads(r.read())
     except urllib.error.HTTPError as e:
-        sys.exit(f"API error {e.code}: {e.read().decode('utf-8', 'replace')[:2000]}")
+        msg = f"API error {e.code}: {e.read().decode('utf-8', 'replace')[:2000]}"
+        if fatal:
+            sys.exit(msg)
+        raise RuntimeError(msg) from None
 
 
 def image_edit(image_png: bytes, prompt: str, quality: str, size: str) -> tuple[Image.Image, dict]:
@@ -124,12 +130,24 @@ def vision_json(images: list[bytes], prompt: str) -> tuple[dict, dict]:
         {"type": "image_url", "image_url": {"url": "data:image/png;base64," + base64.b64encode(b).decode()}}
         for b in images
     ]
+    return _vision(VISION_MODEL, content)
+
+
+def _vision(model: str, content: list) -> tuple[dict, dict]:
+    global VISION_MODEL
     body = json.dumps({
-        "model": VISION_MODEL,
+        "model": model,
         "messages": [{"role": "user", "content": content}],
         "response_format": {"type": "json_object"},
     }).encode()
-    res = _post("https://api.openai.com/v1/chat/completions", body, "application/json")
+    try:
+        res = _post("https://api.openai.com/v1/chat/completions", body, "application/json", fatal=False)
+    except RuntimeError as e:
+        if model == VISION_FALLBACK:
+            sys.exit(str(e))
+        print(f"{model} failed ({str(e)[:120]}); using {VISION_FALLBACK}")
+        VISION_MODEL = VISION_FALLBACK
+        return _vision(VISION_FALLBACK, content)
     return json.loads(res["choices"][0]["message"]["content"]), res.get("usage", {})
 
 
@@ -142,7 +160,7 @@ def image_cost(usage: dict) -> float:
 
 
 def chat_cost(usage: dict) -> float:
-    p = PRICES[VISION_MODEL]
+    p = PRICES.get(VISION_MODEL, PRICES[VISION_FALLBACK])
     return (usage.get("prompt_tokens", 0) * p["text_in"] + usage.get("completion_tokens", 0) * p["text_out"]) / 1e6
 
 
@@ -358,8 +376,9 @@ def main() -> None:
     ap.add_argument("--quality", default="high", choices=["low", "medium", "high", "xhigh", "max"])
     ap.add_argument("--size", default="1024x1024")
     ap.add_argument("--offline", help="use this existing sheet instead of calling the image API")
-    ap.add_argument("--mode", default="parts", choices=["parts", "sheet"],
+    ap.add_argument("--mode", default="combo", choices=["combo", "parts", "sheet"],
                     help="parts: one call per part, kept in place (default); sheet: one call for a parts sheet")
+    ap.add_argument("--sheet", help="combo mode: reuse this sheet.png instead of generating one")
     ap.add_argument("--workers", type=int, default=4, help="parallel image calls in parts mode")
     ap.add_argument("--out", default=str(HERE / "out"))
     args = ap.parse_args()
@@ -380,6 +399,9 @@ def main() -> None:
 
     if args.mode == "parts":
         run_parts_mode(args, ref, out, report, t0)
+        return
+    if args.mode == "combo":
+        run_combo_mode(args, ref, out, report, t0)
         return
 
     # 1. Parts sheet.
@@ -542,7 +564,262 @@ def run_parts_mode(args, ref: Image.Image, out: Path, report: dict, t0: float) -
     finish(out, ref, layers, rig, report, t0)
 
 
-def finish(out: Path, ref: Image.Image, layers, rig, report: dict, t0: float) -> None:
+COMBO_LIST_PROMPT = """This image shows a 2D cartoon game character (ignore the background, other objects, ground shadow and glow effects). The image is {w} x {h} pixels.
+List the separate parts an animator would cut it into for 2D skeletal (cutout) rigging: head (ears and face belong to the head), torso/body, EVERY arm (also an arm that is mostly hidden or only shows a hand; a short stubby arm in front of the body is still an arm), each leg/foot, tail if any, and every held prop (a weapon is ONE part including its handle). Name arms and legs by depth: _front (nearer the viewer) and _back. Do not list the same thing twice.
+For each part give:
+- "name": snake_case
+- "look": one short sentence describing its shape and colours as a stand-alone piece
+- "box": [x0, y0, x1, y1] in pixels: the box the WHOLE part would cover in this image if nothing hid it (estimate hidden portions)
+- "z": drawing order, 0 = furthest back; the part drawn in front of another has the higher z
+- "pivot": [x, y] in pixels: its joint with its parent (neck, shoulder, hip, grip of a prop)
+- "parent": name of the part it attaches to ("" for the body)
+Answer with JSON only: {{"parts":[{{"name":"body","look":"...","box":[0,0,0,0],"z":1,"pivot":[0,0],"parent":""}}, ...]}}"""
+
+COMBO_SHEET_PROMPT = """The attached image shows a 2D cartoon game character. Make a CUT-OUT PUPPET SPRITE SHEET of this exact character for 2D skeletal animation, with exactly these {n} separate pieces, one of each, nothing else:
+{items}
+Rules:
+- Every piece COMPLETE and clean on its own: draw in everything hidden in the original (the back arm, the body behind the arms, the whole weapon). The body has NO arms, NO head and NO legs drawn on it; the head has no body; arms are just the arms.
+- Keep every piece at the SAME SIZE as in the original and in the SAME ORIENTATION/ANGLE as in the original (if the weapon is diagonal in the original, draw it with the same diagonal angle).
+- EXACT same art style: same outline colour and thickness, same flat colours and shading, same eye and face details. Do not redesign.
+- Transparent background. Pieces well separated with clear empty space between them, none touching each other or the edges. No text, no labels, no shadows, no glow."""
+
+COMBO_LABEL_PROMPT = """Image 1 is a cartoon character. Image 2 is a sprite sheet of its cut-out pieces, each marked with a red number. The expected pieces are:
+{names}
+Match EVERY numbered piece to one expected name (each name used once). Think about shape: legs/feet are small dark stubs at the bottom, arms are elongated skin-coloured pieces, the weapon is the long prop. For a pair (two arms or two legs) pick the one that best fits each description. Use "skip" only for a stray mark.
+Answer with JSON only: {{"match":[{{"id":1,"name":"head"}}, ...]}}"""
+
+
+def register_in_box(t: Target, part: np.ndarray, box, angles, reach_frac: float = 0.35):
+    """Best (cost, x, y, scale, angle) of a sheet piece placed in [box]
+    (where the vision model says the whole part is): scale follows the box,
+    position is searched only around the box centre."""
+    f = t.factor
+    bx0, by0, bx1, by1 = box
+    bw, bh = max(8.0, bx1 - bx0), max(8.0, by1 - by0)
+    cx, cy = (bx0 + bx1) / 2, (by0 + by1) / 2
+    reach = reach_frac * max(bw, bh) + 10
+    best = (1e9, 0, 0, 1.0, 0.0)
+    for a in angles:
+        r = _warp(part, a, 1.0)
+        ys, xs = np.nonzero(r[..., 3] > 40)
+        if len(xs) == 0:
+            continue
+        rw, rh = xs.max() - xs.min() + 1, ys.max() - ys.min() + 1
+        s0 = float(np.sqrt((bw / rw) * (bh / rh)))
+        for s in s0 * np.array([0.8, 0.9, 1.0, 1.1, 1.25]):
+            p = _warp(part, a, s / f)
+            cost = _score_maps(t, p)
+            if cost is None:
+                continue
+            # top-left (half size) that puts the piece's centre on the box centre
+            ox, oy = cx / f - p.shape[1] / 2, cy / f - p.shape[0] / 2
+            xa, ya = int(max(0, ox - reach / f)), int(max(0, oy - reach / f))
+            xb, yb = int(min(cost.shape[1], ox + reach / f + 1)), int(min(cost.shape[0], oy + reach / f + 1))
+            if xb <= xa or yb <= ya:
+                continue
+            win = cost[ya:yb, xa:xb]
+            _, _, loc, _ = cv2.minMaxLoc(win)
+            c = float(win[loc[1], loc[0]])
+            # a little pull towards the box centre, so weak matches stay put
+            d = np.hypot(xa + loc[0] - ox, ya + loc[1] - oy) * f / max(bw, bh)
+            c += 1.5 * d
+            if c < best[0]:
+                best = (c, (xa + loc[0]) * f, (ya + loc[1]) * f, float(s), float(a))
+    return best
+
+
+def register_prior(t: Target, part: np.ndarray, box, scales, angles, weight: float = 2.0):
+    """Like register() over the whole image, plus a cost for being far from
+    [box]'s centre (in units of the image size)."""
+    f = t.factor
+    bx0, by0, bx1, by1 = (float(v) for v in box)
+    cx, cy = (bx0 + bx1) / 2 / f, (by0 + by1) / 2 / f
+    hh, ww = t.dt.shape
+    diag = np.hypot(hh, ww)
+    best = (1e9, 0, 0, 1.0, 0.0)
+    for a in angles:
+        for s in scales:
+            p = _warp(part, float(a), float(s) / f)
+            cost = _score_maps(t, p)
+            if cost is None:
+                continue
+            yy, xx = np.mgrid[0:cost.shape[0], 0:cost.shape[1]].astype(np.float32)
+            d = np.hypot(xx + p.shape[1] / 2 - cx, yy + p.shape[0] / 2 - cy) / diag
+            total = cost + weight * d
+            # Stay near the box: the vision model's boxes are good, chamfer alone can wander.
+            reach = (0.35 * max(bx1 - bx0, by1 - by0) + 16) / f
+            total[d * diag > reach] = 1e9
+            _, _, loc, _ = cv2.minMaxLoc(total)
+            c = float(total[loc[1], loc[0]])
+            if c < best[0]:
+                best = (c, loc[0] * f, loc[1] * f, float(s), float(a))
+    return best
+
+
+def _box_dist(placed, part: np.ndarray, box) -> float:
+    _, x, y, s, a = placed
+    p = _warp(part, a, s)
+    px, py = x + p.shape[1] / 2, y + p.shape[0] / 2
+    return float(np.hypot(px - (float(box[0]) + float(box[2])) / 2, py - (float(box[1]) + float(box[3])) / 2))
+
+
+def run_combo_mode(args, ref: Image.Image, out: Path, report: dict, t0: float) -> None:
+    W, H = ref.size
+    refpng = png_bytes(ref)
+
+    # 1. What the parts are and where (vision).
+    t = time.time()
+    info, vusage = vision_json([refpng], COMBO_LIST_PROMPT.format(w=W, h=H))
+    plist = []
+    seen = set()
+    for p in info.get("parts", []):
+        n = str(p.get("name", "")).strip()
+        if n and n not in seen and isinstance(p.get("box"), list) and len(p["box"]) == 4:
+            seen.add(n)
+            plist.append(p)
+    report["steps"]["list"] = {"seconds": round(time.time() - t, 1), "usage": vusage,
+                               "usd": round(chat_cost(vusage), 5), "answer": info, "model": VISION_MODEL}
+    print("parts:", ", ".join(p["name"] for p in plist))
+    boxes = ref.convert("RGB").copy()
+    d = ImageDraw.Draw(boxes)
+    for p in plist:
+        d.rectangle([float(v) for v in p["box"]], outline=(255, 0, 0), width=3)
+        d.text((float(p["box"][0]) + 4, float(p["box"][1]) + 2), p["name"], fill=(255, 0, 0))
+        if isinstance(p.get("pivot"), list) and len(p["pivot"]) == 2:
+            x, y = (float(v) for v in p["pivot"])
+            d.ellipse([x - 6, y - 6, x + 6, y + 6], outline=(0, 0, 255), width=3)
+    boxes.save(out / "boxes.png")
+
+    # 2. One puppet sheet with exactly those pieces.
+    t = time.time()
+    items = "\n".join(f"- {p['name']}: {p.get('look', '')}" for p in plist)
+    side = max(W, H)
+    pad = cv2.copyMakeBorder(np.asarray(ref), 0, side - H, 0, side - W, cv2.BORDER_REPLICATE)
+    if args.sheet:
+        sheet, usage = Image.open(args.sheet).convert("RGBA"), {}
+    else:
+        sheet, usage = image_edit(png_bytes(Image.fromarray(pad)), COMBO_SHEET_PROMPT.format(n=len(plist), items=items),
+                                  args.quality, f"{side}x{side}")
+    sheet.save(out / "sheet.png")
+    report["steps"]["sheet"] = {"seconds": round(time.time() - t, 1), "usage": usage, "usd": round(image_cost(usage), 4)}
+
+    # 3. Cut and match pieces to names.
+    parts = cut_parts(sheet)
+    num = numbered(sheet, parts)
+    num.save(out / "sheet_numbered.png")
+    t = time.time()
+    names = [p["name"] for p in plist]
+    m, musage = vision_json([refpng, png_bytes(num)], COMBO_LABEL_PROMPT.format(
+        names="\n".join(f"- {p['name']}: {p.get('look', '')}" for p in plist)))
+    report["steps"]["match"] = {"seconds": round(time.time() - t, 1), "usage": musage,
+                                "usd": round(chat_cost(musage), 5), "answer": m}
+    piece_of: dict[str, dict] = {}
+    by_id = {p["id"]: p for p in parts}
+    for e in m.get("match", []):
+        n, i = e.get("name"), e.get("id")
+        if n in names and i in by_id and n not in piece_of:
+            piece_of[n] = by_id[i]
+    print(f"{len(parts)} pieces on the sheet; matched: {', '.join(piece_of)}")
+
+    # 4. Place each piece on the reference. The sheet keeps the original
+    # size and angle (asked for), so search near scale 1 / angle 0 over the
+    # whole image, with a soft pull towards the vision model's box.
+    t = time.time()
+    tgt = Target(np.asarray(ref))
+    named = [(p, piece_of[p["name"]]) for p in plist if p["name"] in piece_of]
+    for p in plist:
+        if p["name"] not in piece_of:
+            print(f"  {p['name']}: not on the sheet")
+    big = sorted(named, key=lambda q: -q[1]["rgba"].shape[0] * q[1]["rgba"].shape[1])[:2]
+    sc = [register_prior(tgt, q[1]["rgba"], q[0]["box"], np.geomspace(0.7, 1.4, 9), np.arange(-8, 9, 4))[3] for q in big]
+    common = float(np.median(sc)) if sc else 1.0
+    print(f"  common scale {common:.2f}")
+    placed = {}
+    for p, piece in named:
+        rgba = piece["rgba"]
+        r = register_prior(tgt, rgba, p["box"], common * np.geomspace(0.88, 1.13, 5), np.arange(-12, 13, 4))
+        r = register_prior(tgt, rgba, p["box"], r[3] * np.array([0.97, 1.0, 1.03]), r[4] + np.array([-2.0, 0, 2]))
+        placed[p["name"]] = r
+    # Pairs (arm_front/arm_back, leg_front/leg_back): swap if the other one's box fits better.
+    for p, piece in named:
+        n = p["name"]
+        if n.endswith("_front"):
+            o = n[:-6] + "_back"
+            if o in placed:
+                po = next(q for q, _ in named if q["name"] == o)
+                cur = _box_dist(placed[n], piece_of[n]["rgba"], p["box"]) + _box_dist(placed[o], piece_of[o]["rgba"], po["box"])
+                sw = _box_dist(placed[n], piece_of[n]["rgba"], po["box"]) + _box_dist(placed[o], piece_of[o]["rgba"], p["box"])
+                if sw < cur * 0.7:
+                    print(f"  swapping {n} and {o}")
+                    piece_of[n], piece_of[o] = piece_of[o], piece_of[n]
+                    placed[n], placed[o] = placed[o], placed[n]
+    layers: list[tuple[str, Image.Image, bool]] = [("reference", ref.convert("RGBA"), True)]
+    rig = []
+    for p in sorted(plist, key=lambda q: float(q.get("z", 0))):
+        if p["name"] not in placed:
+            continue
+        c, x, y, s, a = placed[p["name"]]
+        rgba = piece_of[p["name"]]["rgba"]
+        im = Image.fromarray(_warp(rgba, a, s), "RGBA")
+        layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        layer.paste(im, (int(x), int(y)), im)
+        layers.append((p["name"], layer, False))
+        Image.fromarray(rgba, "RGBA").save(out / "parts" / f"{p['name']}.png")
+        rig.append({"name": p["name"], "z": p.get("z"), "parent": p.get("parent", ""), "cost": round(c, 3),
+                    "scale": round(s, 3), "angle": round(a, 1), "pivot": p.get("pivot")})
+        print(f"  {p['name']}: cost {c:.2f} scale {s:.2f} angle {a:.0f}")
+    report["steps"]["register"] = {"seconds": round(time.time() - t, 1)}
+    finish(out, ref, layers, rig, report, t0, reorder=True)
+
+
+def order_by_occlusion(ref_rgb: np.ndarray, layers: list[tuple[str, Image.Image, bool]], hint: dict[str, float]):
+    """Back-to-front order from the reference itself: where two layers
+    overlap, the one whose colours match the reference there is in front."""
+    lab = cv2.cvtColor(ref_rgb, cv2.COLOR_RGB2LAB).astype(np.float32)
+    arrs = {n: np.asarray(im) for n, im, _ in layers}
+    names = list(arrs)
+    wins = {n: 0.0 for n in names}
+    pairs = []
+    for i, a in enumerate(names):
+        for b in names[i + 1:]:
+            ma = arrs[a][..., 3] > 200
+            mb = arrs[b][..., 3] > 200
+            both = ma & mb
+            if both.sum() < 150:
+                continue
+            la = cv2.cvtColor(arrs[a][..., :3], cv2.COLOR_RGB2LAB).astype(np.float32)
+            lb = cv2.cvtColor(arrs[b][..., :3], cv2.COLOR_RGB2LAB).astype(np.float32)
+            ea = float(np.linalg.norm(la[both] - lab[both], axis=1).mean())
+            eb = float(np.linalg.norm(lb[both] - lab[both], axis=1).mean())
+            front, back = (a, b) if ea < eb else (b, a)
+            margin = abs(ea - eb)
+            pairs.append((front, back, round(margin, 1), int(both.sum())))
+            wins[front] += 1
+            wins[back] -= 1
+    order = sorted(names, key=lambda n: (wins[n], hint.get(n, 0)))
+    return order, pairs
+
+
+def finish(out: Path, ref: Image.Image, layers, rig, report: dict, t0: float, reorder: bool = True) -> None:
+    W, H = ref.size
+    if reorder:
+        layers = _reorder(ref, layers, rig, report)
+    _finish(out, ref, layers, rig, report, t0)
+
+
+def _reorder(ref, layers, rig, report):
+    W, H = ref.size
+    hint = {r["name"]: float(r.get("z") or 0) for r in rig}
+    order, pairs = order_by_occlusion(np.asarray(ref), layers[1:], hint)
+    report["occlusion"] = [{"front": f, "back": b, "colour_margin": m, "overlap_px": n} for f, b, m, n in pairs]
+    by_name = {n: (n, im, h) for n, im, h in layers[1:]}
+    layers = layers[:1] + [by_name[n] for n in order]
+    report["order_back_to_front"] = order
+    print("order (back to front):", " < ".join(order))
+    return layers
+
+
+def _finish(out: Path, ref: Image.Image, layers, rig, report: dict, t0: float) -> None:
     W, H = ref.size
     write_ora(out / "result.ora", W, H, layers)
     assembled = Image.new("RGBA", (W, H), (255, 255, 255, 255))

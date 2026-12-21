@@ -9,7 +9,11 @@ python tool/ai_proto/proto.py REF.png [--crop x0,y0,x1,y1] [--mode parts|sheet] 
 python tool/ai_proto/proto.py REF.png --mode sheet --offline SHEET.png   # no API calls
 ```
 
-- `parts` (default): a vision call lists the parts, then one image edit per
+- `combo` (default): a vision call lists the parts with boxes, pivots and
+  order; one image edit makes a clean puppet sheet of exactly those parts;
+  each piece is placed in its box (chamfer + colour search near scale 1).
+  `--sheet out/.../sheet.png` reuses a sheet (only vision calls are paid).
+- `parts`: a vision call lists the parts, then one image edit per
   part keeps only that part, completed, in place; a small chamfer + colour
   search corrects the last pixels.
 - `sheet`: one image edit makes a parts sheet (like D:\CODE\animBara);
