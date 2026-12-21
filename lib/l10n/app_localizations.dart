@@ -1456,6 +1456,210 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Video {length}'**
   String videoLength(String length);
+
+  /// No description provided for @assistMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Assistant (AI)'**
+  String get assistMenu;
+
+  /// No description provided for @assistTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Assistant'**
+  String get assistTitle;
+
+  /// No description provided for @assistIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Smart helpers for flatting, cleaning lines and choosing colours. They run entirely on this device: your artwork is never uploaded.'**
+  String get assistIntro;
+
+  /// No description provided for @assistEnable.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on the assistant'**
+  String get assistEnable;
+
+  /// No description provided for @assistOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Assistant on'**
+  String get assistOn;
+
+  /// No description provided for @assistFlatsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto flat colours'**
+  String get assistFlatsTitle;
+
+  /// No description provided for @assistFlatsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Uses the selected layer as line art and puts a flat colour in every closed area, on a new layer underneath. Pick each area later with the fill tool or the eyedropper to recolour.'**
+  String get assistFlatsHint;
+
+  /// No description provided for @assistGap.
+  ///
+  /// In en, this message translates to:
+  /// **'Close gaps up to {px} px'**
+  String assistGap(int px);
+
+  /// No description provided for @assistFillBackground.
+  ///
+  /// In en, this message translates to:
+  /// **'Colour the background too'**
+  String get assistFillBackground;
+
+  /// No description provided for @assistUsePalette.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the suggested palette'**
+  String get assistUsePalette;
+
+  /// No description provided for @assistMakeFlats.
+  ///
+  /// In en, this message translates to:
+  /// **'Make flats'**
+  String get assistMakeFlats;
+
+  /// No description provided for @assistFlatsDone.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 area coloured} other{{count} areas coloured}} on \"{name}\"'**
+  String assistFlatsDone(int count, String name);
+
+  /// No description provided for @assistFlatsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No closed areas found on this layer. Try closing bigger gaps.'**
+  String get assistFlatsNone;
+
+  /// No description provided for @assistFlatsLayer.
+  ///
+  /// In en, this message translates to:
+  /// **'Flats'**
+  String get assistFlatsLayer;
+
+  /// No description provided for @assistCleanTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Clean up lines'**
+  String get assistCleanTitle;
+
+  /// No description provided for @assistCleanHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Removes stray dots and faint smudges from the selected layer. The lines themselves are not redrawn. Undo brings everything back.'**
+  String get assistCleanHint;
+
+  /// No description provided for @assistSpeck.
+  ///
+  /// In en, this message translates to:
+  /// **'Dots smaller than {px} px'**
+  String assistSpeck(int px);
+
+  /// No description provided for @assistFaint.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove faint smudges'**
+  String get assistFaint;
+
+  /// No description provided for @assistClean.
+  ///
+  /// In en, this message translates to:
+  /// **'Clean selected layer'**
+  String get assistClean;
+
+  /// No description provided for @assistCleanDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed {count, plural, =1{1 dot} other{{count} dots}} ({pixels} px)'**
+  String assistCleanDone(int count, int pixels);
+
+  /// No description provided for @assistCleanNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to clean on this layer'**
+  String get assistCleanNothing;
+
+  /// No description provided for @assistPaletteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Palette ideas'**
+  String get assistPaletteTitle;
+
+  /// No description provided for @assistPaletteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a colour to paint with it.'**
+  String get assistPaletteHint;
+
+  /// No description provided for @assistFromPicture.
+  ///
+  /// In en, this message translates to:
+  /// **'From your picture'**
+  String get assistFromPicture;
+
+  /// No description provided for @assistComplementary.
+  ///
+  /// In en, this message translates to:
+  /// **'Complementary'**
+  String get assistComplementary;
+
+  /// No description provided for @assistAnalogous.
+  ///
+  /// In en, this message translates to:
+  /// **'Analogous'**
+  String get assistAnalogous;
+
+  /// No description provided for @assistTriadic.
+  ///
+  /// In en, this message translates to:
+  /// **'Triadic'**
+  String get assistTriadic;
+
+  /// No description provided for @assistSplit.
+  ///
+  /// In en, this message translates to:
+  /// **'Split complementary'**
+  String get assistSplit;
+
+  /// No description provided for @assistShades.
+  ///
+  /// In en, this message translates to:
+  /// **'Light to dark'**
+  String get assistShades;
+
+  /// No description provided for @assistColorPicked.
+  ///
+  /// In en, this message translates to:
+  /// **'Colour selected'**
+  String get assistColorPicked;
+
+  /// No description provided for @assistWorking.
+  ///
+  /// In en, this message translates to:
+  /// **'Working…'**
+  String get assistWorking;
+
+  /// No description provided for @assistFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The assistant couldn\'t finish: {error}'**
+  String assistFailed(String error);
+
+  /// No description provided for @histAssistFlats.
+  ///
+  /// In en, this message translates to:
+  /// **'Assistant: {name}'**
+  String histAssistFlats(String name);
+
+  /// No description provided for @histAssistClean.
+  ///
+  /// In en, this message translates to:
+  /// **'Assistant: clean up'**
+  String get histAssistClean;
 }
 
 class _AppLocalizationsDelegate

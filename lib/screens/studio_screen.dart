@@ -24,6 +24,7 @@ import '../widgets/side_bar.dart';
 import '../l10n/l10n.dart';
 import '../services/app_settings.dart';
 import '../history/history_screen.dart';
+import '../assist/assist_sheet.dart';
 
 enum _Panel { none, brush, layers, color }
 
@@ -357,6 +358,18 @@ class _StudioScreenState extends State<StudioScreen> with WidgetsBindingObserver
     return base.isEmpty ? tr.imageDefaultName : base;
   }
 
+  void _openAssist() {
+    doc.cancelStroke();
+    setState(() => _panel = _Panel.none);
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: const Color(0xFF242427),
+      constraints: const BoxConstraints(maxWidth: 640),
+      builder: (_) => AssistSheet(doc: doc, settings: widget.settings),
+    );
+  }
+
   void _openHistory() {
     doc.cancelStroke();
     setState(() => _panel = _Panel.none);
@@ -512,6 +525,8 @@ class _StudioScreenState extends State<StudioScreen> with WidgetsBindingObserver
                           _export(transparent: false);
                         case 'png-alpha':
                           _export(transparent: true);
+                        case 'assist':
+                          _openAssist();
                         case 'history':
                           _openHistory();
                         case 'timelapse':
@@ -540,6 +555,7 @@ class _StudioScreenState extends State<StudioScreen> with WidgetsBindingObserver
                         const PopupMenuDivider(),
                         item('png', null, l.exportPng),
                         item('png-alpha', null, l.exportPngTransparent),
+                        item('assist', null, l.assistMenu),
                         item('history', null, l.historyMenu),
                         item('timelapse', null, l.menuTimelapse),
                         const PopupMenuDivider(),

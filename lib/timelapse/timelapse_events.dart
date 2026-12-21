@@ -100,4 +100,10 @@ enum LayerOp {
 
   /// Puts back the layers of an earlier moment from the history (undoable).
   restore,
+
+  /// A full-canvas image as a new layer at an index (assistant flats).
+  insertImage,
+
+  /// New pixels for a layer (assistant line cleanup).
+  replaceImage,
 }

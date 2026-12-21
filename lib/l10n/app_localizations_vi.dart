@@ -805,4 +805,122 @@ class AppLocalizationsVi extends AppLocalizations {
   String videoLength(String length) {
     return 'Video $length';
   }
+
+  @override
+  String get assistMenu => 'Trợ lý (AI)';
+
+  @override
+  String get assistTitle => 'Trợ lý';
+
+  @override
+  String get assistIntro =>
+      'Các công cụ thông minh giúp tô màu phẳng, làm sạch nét và chọn màu. Chạy hoàn toàn trên máy: tranh của bạn không được gửi đi đâu.';
+
+  @override
+  String get assistEnable => 'Bật trợ lý';
+
+  @override
+  String get assistOn => 'Đang bật trợ lý';
+
+  @override
+  String get assistFlatsTitle => 'Tô màu nền phẳng tự động';
+
+  @override
+  String get assistFlatsHint =>
+      'Dùng lớp đang chọn làm nét viền, tô mỗi vùng kín một màu phẳng trên lớp mới bên dưới. Sau đó dùng công cụ đổ màu để đổi màu từng vùng.';
+
+  @override
+  String assistGap(int px) {
+    return 'Khép khe hở tới $px px';
+  }
+
+  @override
+  String get assistFillBackground => 'Tô cả nền bên ngoài';
+
+  @override
+  String get assistUsePalette => 'Dùng bảng màu gợi ý';
+
+  @override
+  String get assistMakeFlats => 'Tạo màu phẳng';
+
+  @override
+  String assistFlatsDone(int count, String name) {
+    return 'Đã tô $count vùng trên lớp \"$name\"';
+  }
+
+  @override
+  String get assistFlatsNone =>
+      'Không thấy vùng kín nào trên lớp này. Thử tăng mức khép khe hở.';
+
+  @override
+  String get assistFlatsLayer => 'Màu phẳng';
+
+  @override
+  String get assistCleanTitle => 'Làm sạch nét';
+
+  @override
+  String get assistCleanHint =>
+      'Xoá các đốm lẻ và vệt mờ trên lớp đang chọn. Bản thân nét vẽ không bị vẽ lại. Hoàn tác để lấy lại như cũ.';
+
+  @override
+  String assistSpeck(int px) {
+    return 'Đốm nhỏ hơn $px px';
+  }
+
+  @override
+  String get assistFaint => 'Xoá vệt mờ';
+
+  @override
+  String get assistClean => 'Làm sạch lớp đang chọn';
+
+  @override
+  String assistCleanDone(int count, int pixels) {
+    return 'Đã xoá $count đốm ($pixels px)';
+  }
+
+  @override
+  String get assistCleanNothing => 'Lớp này không có gì cần làm sạch';
+
+  @override
+  String get assistPaletteTitle => 'Gợi ý bảng màu';
+
+  @override
+  String get assistPaletteHint => 'Chạm vào một màu để vẽ bằng màu đó.';
+
+  @override
+  String get assistFromPicture => 'Từ bức tranh';
+
+  @override
+  String get assistComplementary => 'Bổ túc';
+
+  @override
+  String get assistAnalogous => 'Tương đồng';
+
+  @override
+  String get assistTriadic => 'Bộ ba';
+
+  @override
+  String get assistSplit => 'Bổ túc tách';
+
+  @override
+  String get assistShades => 'Sáng đến tối';
+
+  @override
+  String get assistColorPicked => 'Đã chọn màu';
+
+  @override
+  String get assistWorking => 'Đang xử lý…';
+
+  @override
+  String assistFailed(String error) {
+    return 'Trợ lý không làm được: $error';
+  }
+
+  @override
+  String histAssistFlats(String name) {
+    return 'Trợ lý: $name';
+  }
+
+  @override
+  String get histAssistClean => 'Trợ lý: làm sạch nét';
 }

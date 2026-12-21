@@ -684,6 +684,48 @@ class DrawingDocument extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Inserts [image] (canvas sized) as a new layer at [index] and selects
+  /// it; one undo step.
+  void insertImageLayer(int index, ui.Image image, {required String name}) {
+    cancelStroke();
+    index = index.clamp(0, _layers.length);
+    _pushUndo();
+    _layers.insert(index, Layer(id: _nextId++, name: name, image: image));
+    _active = index;
+    _record(LayerOpEvent(LayerOp.insertImage, args: <num>[index], name: name, image: image, at: _now()));
+    notifyListeners();
+  }
+
+  /// New pixels (canvas sized) for the layer at [index]; one undo step.
+  void replaceLayerImage(int index, ui.Image image) {
+    if (index < 0 || index >= _layers.length) return;
+    cancelStroke();
+    _pushUndo();
+    _layers[index] = _layers[index].copyWith(image: image);
+    _record(LayerOpEvent(LayerOp.replaceImage, args: <num>[index], image: image, at: _now()));
+    notifyListeners();
+  }
+
+  /// RGBA pixels of a layer, premultiplied: the form [imageFromRgba] takes
+  /// back, so edits that only clear pixels keep the rest exactly.
+  Future<Uint8List?> layerRgba(int index) async {
+    final data = await _layers[index].image.toByteData(format: ui.ImageByteFormat.rawRgba);
+    return data?.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
+  }
+
+  /// Unpremultiplied RGBA pixels of the visible picture, at most [maxEdge]
+  /// on the long side (for palette extraction).
+  Future<(Uint8List, int, int)?> pictureRgba({int maxEdge = 96}) async {
+    final s = math.min(1.0, maxEdge / math.max(width, height));
+    final w = math.max(1, (width * s).round());
+    final h = math.max(1, (height * s).round());
+    final image = renderVideoFrame(outWidth: w, outHeight: h, hiddenIds: const <int>{});
+    final data = await image.toByteData(format: ui.ImageByteFormat.rawStraightRgba);
+    image.dispose();
+    if (data == null) return null;
+    return (data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes), w, h);
+  }
+
   /// Replaces the whole document with layers from a file (bottom first).
   /// Each image must already be [width] x [height]. Clears history and the
   /// time-lapse; the time-lapse then starts from this picture.
@@ -887,6 +929,12 @@ class DrawingDocument extends ChangeNotifier {
         loadLayers(i(0), i(1), e.layers ?? const <LoadedLayer>[], activeIndex: i(2) < 0 ? null : i(2));
       case LayerOp.restore:
         restoreLayers(e.layers ?? const <LoadedLayer>[], activeIndex: i(0) < 0 ? null : i(0));
+      case LayerOp.insertImage:
+        final image = e.image;
+        if (image != null) insertImageLayer(i(0), image, name: e.name ?? '');
+      case LayerOp.replaceImage:
+        final image = e.image;
+        if (image != null) replaceLayerImage(i(0), image);
     }
   }
 

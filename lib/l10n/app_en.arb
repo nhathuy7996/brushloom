@@ -587,5 +587,87 @@
         "type": "String"
       }
     }
-  }
+  },
+  "assistMenu": "Assistant (AI)",
+  "assistTitle": "Assistant",
+  "assistIntro": "Smart helpers for flatting, cleaning lines and choosing colours. They run entirely on this device: your artwork is never uploaded.",
+  "assistEnable": "Turn on the assistant",
+  "assistOn": "Assistant on",
+  "assistFlatsTitle": "Auto flat colours",
+  "assistFlatsHint": "Uses the selected layer as line art and puts a flat colour in every closed area, on a new layer underneath. Pick each area later with the fill tool or the eyedropper to recolour.",
+  "assistGap": "Close gaps up to {px} px",
+  "@assistGap": {
+    "placeholders": {
+      "px": {
+        "type": "int"
+      }
+    }
+  },
+  "assistFillBackground": "Colour the background too",
+  "assistUsePalette": "Use the suggested palette",
+  "assistMakeFlats": "Make flats",
+  "assistFlatsDone": "{count, plural, =1{1 area coloured} other{{count} areas coloured}} on \"{name}\"",
+  "@assistFlatsDone": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "assistFlatsNone": "No closed areas found on this layer. Try closing bigger gaps.",
+  "assistFlatsLayer": "Flats",
+  "assistCleanTitle": "Clean up lines",
+  "assistCleanHint": "Removes stray dots and faint smudges from the selected layer. The lines themselves are not redrawn. Undo brings everything back.",
+  "assistSpeck": "Dots smaller than {px} px",
+  "@assistSpeck": {
+    "placeholders": {
+      "px": {
+        "type": "int"
+      }
+    }
+  },
+  "assistFaint": "Remove faint smudges",
+  "assistClean": "Clean selected layer",
+  "assistCleanDone": "Removed {count, plural, =1{1 dot} other{{count} dots}} ({pixels} px)",
+  "@assistCleanDone": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "pixels": {
+        "type": "int"
+      }
+    }
+  },
+  "assistCleanNothing": "Nothing to clean on this layer",
+  "assistPaletteTitle": "Palette ideas",
+  "assistPaletteHint": "Tap a colour to paint with it.",
+  "assistFromPicture": "From your picture",
+  "assistComplementary": "Complementary",
+  "assistAnalogous": "Analogous",
+  "assistTriadic": "Triadic",
+  "assistSplit": "Split complementary",
+  "assistShades": "Light to dark",
+  "assistColorPicked": "Colour selected",
+  "assistWorking": "Working…",
+  "assistFailed": "The assistant couldn't finish: {error}",
+  "@assistFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "histAssistFlats": "Assistant: {name}",
+  "@histAssistFlats": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "histAssistClean": "Assistant: clean up"
 }

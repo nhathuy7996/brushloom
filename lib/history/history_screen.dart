@@ -147,6 +147,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
           LayerOp.addImage => l.histAddImage(e.name ?? l.imageDefaultName),
           LayerOp.load => l.histLoad,
           LayerOp.restore => l.histRestore,
+          LayerOp.insertImage => l.histAssistFlats(e.name ?? ''),
+          LayerOp.replaceImage => l.histAssistClean,
         },
     };
   }

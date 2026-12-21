@@ -71,6 +71,17 @@ class AppSettings extends ChangeNotifier {
     _changed();
   }
 
+  /// The assistant (auto flats, line cleanup, palette ideas) is off until
+  /// the user turns it on.
+  bool _assistEnabled = false;
+  bool get assistEnabled => _assistEnabled;
+
+  void setAssistEnabled(bool on) {
+    if (on == _assistEnabled) return;
+    _assistEnabled = on;
+    _changed();
+  }
+
   void setLanguage(String? code) {
     if (code == _languageCode) return;
     _languageCode = code;
@@ -110,6 +121,7 @@ class AppSettings extends ChangeNotifier {
           'opacity': _watermarkOpacity,
         },
         'timelapse': <String, Object?>{'format': _timelapseFormat.name, 'follow': _followCamera},
+        'assist': _assistEnabled,
       };
 
   void _fromJson(Object? json) {
@@ -131,6 +143,7 @@ class AppSettings extends ChangeNotifier {
       _watermarkCorner = byName(WatermarkCorner.values, wm['corner']) ?? _watermarkCorner;
       if (wm['opacity'] is num) _watermarkOpacity = (wm['opacity'] as num).toDouble().clamp(0.1, 1.0);
     }
+    if (json['assist'] is bool) _assistEnabled = json['assist'] as bool;
     final tl = json['timelapse'];
     if (tl is Map) {
       _timelapseFormat = byName(TimelapseFormat.values, tl['format']) ?? _timelapseFormat;

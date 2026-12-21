@@ -834,4 +834,134 @@ class AppLocalizationsEn extends AppLocalizations {
   String videoLength(String length) {
     return 'Video $length';
   }
+
+  @override
+  String get assistMenu => 'Assistant (AI)';
+
+  @override
+  String get assistTitle => 'Assistant';
+
+  @override
+  String get assistIntro =>
+      'Smart helpers for flatting, cleaning lines and choosing colours. They run entirely on this device: your artwork is never uploaded.';
+
+  @override
+  String get assistEnable => 'Turn on the assistant';
+
+  @override
+  String get assistOn => 'Assistant on';
+
+  @override
+  String get assistFlatsTitle => 'Auto flat colours';
+
+  @override
+  String get assistFlatsHint =>
+      'Uses the selected layer as line art and puts a flat colour in every closed area, on a new layer underneath. Pick each area later with the fill tool or the eyedropper to recolour.';
+
+  @override
+  String assistGap(int px) {
+    return 'Close gaps up to $px px';
+  }
+
+  @override
+  String get assistFillBackground => 'Colour the background too';
+
+  @override
+  String get assistUsePalette => 'Use the suggested palette';
+
+  @override
+  String get assistMakeFlats => 'Make flats';
+
+  @override
+  String assistFlatsDone(int count, String name) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count areas coloured',
+      one: '1 area coloured',
+    );
+    return '$_temp0 on \"$name\"';
+  }
+
+  @override
+  String get assistFlatsNone =>
+      'No closed areas found on this layer. Try closing bigger gaps.';
+
+  @override
+  String get assistFlatsLayer => 'Flats';
+
+  @override
+  String get assistCleanTitle => 'Clean up lines';
+
+  @override
+  String get assistCleanHint =>
+      'Removes stray dots and faint smudges from the selected layer. The lines themselves are not redrawn. Undo brings everything back.';
+
+  @override
+  String assistSpeck(int px) {
+    return 'Dots smaller than $px px';
+  }
+
+  @override
+  String get assistFaint => 'Remove faint smudges';
+
+  @override
+  String get assistClean => 'Clean selected layer';
+
+  @override
+  String assistCleanDone(int count, int pixels) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count dots',
+      one: '1 dot',
+    );
+    return 'Removed $_temp0 ($pixels px)';
+  }
+
+  @override
+  String get assistCleanNothing => 'Nothing to clean on this layer';
+
+  @override
+  String get assistPaletteTitle => 'Palette ideas';
+
+  @override
+  String get assistPaletteHint => 'Tap a colour to paint with it.';
+
+  @override
+  String get assistFromPicture => 'From your picture';
+
+  @override
+  String get assistComplementary => 'Complementary';
+
+  @override
+  String get assistAnalogous => 'Analogous';
+
+  @override
+  String get assistTriadic => 'Triadic';
+
+  @override
+  String get assistSplit => 'Split complementary';
+
+  @override
+  String get assistShades => 'Light to dark';
+
+  @override
+  String get assistColorPicked => 'Colour selected';
+
+  @override
+  String get assistWorking => 'Working…';
+
+  @override
+  String assistFailed(String error) {
+    return 'The assistant couldn\'t finish: $error';
+  }
+
+  @override
+  String histAssistFlats(String name) {
+    return 'Assistant: $name';
+  }
+
+  @override
+  String get histAssistClean => 'Assistant: clean up';
 }
