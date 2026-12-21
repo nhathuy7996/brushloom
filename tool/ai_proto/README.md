@@ -1,0 +1,21 @@
+# AI character split prototype
+
+Splits a character from a reference image into rig-ready layers (hidden
+parts drawn in), writes `result.ora` for Brushloom, and reports the real
+cost of the run from the API's token counts.
+
+```
+python tool/ai_proto/proto.py REF.png [--crop x0,y0,x1,y1] [--mode parts|sheet] [--quality low|medium|high]
+python tool/ai_proto/proto.py REF.png --mode sheet --offline SHEET.png   # no API calls
+```
+
+- `parts` (default): a vision call lists the parts, then one image edit per
+  part keeps only that part, completed, in place; a small chamfer + colour
+  search corrects the last pixels.
+- `sheet`: one image edit makes a parts sheet (like D:\CODE\animBara);
+  parts are then searched on the reference (position, scale, rotation).
+
+Key: `OPENAI_API_KEY` env var or `tool/ai_proto/.env` (git-ignored).
+Output: `tool/ai_proto/out/<time>/` (git-ignored): `compare.png`
+(reference | assembled | overlay), `exploded.png` (each layer alone),
+`result.ora`, `report.json` (tokens, USD, seconds per step).
