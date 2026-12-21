@@ -33,8 +33,9 @@ class LayersPanel extends StatelessWidget {
                   onPressed: doc.addLayer,
                 ),
               ),
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxHeight: 330),
+              // Takes the room left by the controls below and scrolls, so with
+              // many layers the buttons stay on screen.
+              Flexible(
                 child: ReorderableListView.builder(
                   shrinkWrap: true,
                   buildDefaultDragHandles: false,

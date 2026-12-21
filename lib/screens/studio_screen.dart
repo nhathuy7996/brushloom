@@ -472,15 +472,21 @@ class _StudioScreenState extends State<StudioScreen> with WidgetsBindingObserver
                   child: Center(child: SideBar(doc: doc)),
                 ),
                 if (_panel != _Panel.none)
+                  // Never taller than the screen: the layers panel scrolls its
+                  // list (its buttons stay in view), the others scroll whole.
                   Positioned(
                     top: top + 60,
                     right: 12,
-                    child: switch (_panel) {
-                      _Panel.brush => BrushPanel(doc: doc),
-                      _Panel.color => ColorPanel(doc: doc),
-                      _Panel.layers => LayersPanel(doc: doc),
-                      _Panel.none => const SizedBox.shrink(),
-                    },
+                    bottom: 12 + MediaQuery.paddingOf(context).bottom,
+                    child: Align(
+                      alignment: Alignment.topRight,
+                      child: switch (_panel) {
+                        _Panel.brush => SingleChildScrollView(child: BrushPanel(doc: doc)),
+                        _Panel.color => SingleChildScrollView(child: ColorPanel(doc: doc)),
+                        _Panel.layers => LayersPanel(doc: doc),
+                        _Panel.none => const SizedBox.shrink(),
+                      },
+                    ),
                   ),
               ],
             ),
