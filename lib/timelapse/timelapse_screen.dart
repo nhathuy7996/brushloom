@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 
 import '../l10n/l10n.dart';
 import '../services/app_settings.dart';
@@ -161,7 +162,14 @@ class _TimelapseScreenState extends State<TimelapseScreen> {
         }
         if (paced) {
           final wait = (i * TimelapseRenderer.frameMs).round() - clock.elapsedMilliseconds;
-          if (wait > 0) await Future<void>.delayed(Duration(milliseconds: wait));
+          if (wait > 0) {
+            await Future<void>.delayed(Duration(milliseconds: wait));
+          } else {
+            // Behind the clock (a 30-second cut packs many strokes into each
+            // frame): still let a frame be drawn, so the GPU and the memory
+            // of the images already shown keep up instead of piling up.
+            await SchedulerBinding.instance.endOfFrame;
+          }
         }
         if (id != _runId || !mounted) break;
         if (recorder != null && lastBytes != null) await recorder.addFrame(lastBytes);

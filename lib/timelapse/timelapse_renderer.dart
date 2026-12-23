@@ -181,7 +181,12 @@ class TimelapseRenderer {
   /// Generates frames in order. Images are new each time; the consumer owns
   /// and disposes them. Stop listening to cancel.
   Stream<TimelapseFrame> frames() async* {
-    final replay = DrawingDocument(width: _startWidth, height: _startHeight, recordTimelapse: false);
+    final replay = DrawingDocument(
+      width: _startWidth,
+      height: _startHeight,
+      recordTimelapse: false,
+      freeDroppedImages: true,
+    );
     final camera = FollowCamera(
       canvas: Rect.fromLTWH(0, 0, _width.toDouble(), _height.toDouble()),
       aspect: outWidth / outHeight,

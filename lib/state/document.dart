@@ -124,8 +124,12 @@ class _Snapshot {
 
 /// All drawing state: layers, history, tools, colour and the live stroke.
 class DrawingDocument extends ChangeNotifier {
-  DrawingDocument({int width = 2048, int height = 1536, this.recordTimelapse = true})
-      : _width = width,
+  DrawingDocument({
+    int width = 2048,
+    int height = 1536,
+    this.recordTimelapse = true,
+    this.freeDroppedImages = false,
+  })  : _width = width,
         _height = height {
     _layers = <Layer>[_createLayer()];
     _timelapseWidth = width;
@@ -134,6 +138,18 @@ class DrawingDocument extends ChangeNotifier {
 
   /// False for the hidden document used to replay a time-lapse.
   final bool recordTimelapse;
+
+  /// Frees the canvas-sized images this document made as soon as nothing
+  /// (layers, undo, redo) uses them any more, and all of them on [dispose].
+  /// For a hidden replay document, whose images nobody else holds: without
+  /// it a fast replay makes images (22 MB each on a 13" canvas) much faster
+  /// than the garbage collector frees them, and iOS ends the app.
+  final bool freeDroppedImages;
+  final Set<ui.Image> _owned = <ui.Image>{};
+
+  /// Images made by this document and not freed yet (tests).
+  @visibleForTesting
+  int get debugOwnedImageCount => _owned.length;
 
   int _width;
   int _height;
@@ -245,6 +261,10 @@ class DrawingDocument extends ChangeNotifier {
 
   @override
   void dispose() {
+    for (final image in _owned) {
+      image.dispose();
+    }
+    _owned.clear();
     _strokeTick.dispose();
     _messages.close();
     super.dispose();
@@ -259,7 +279,23 @@ class DrawingDocument extends ChangeNotifier {
     final picture = recorder.endRecording();
     final image = picture.toImageSync(width, height);
     picture.dispose();
+    if (freeDroppedImages) _owned.add(image);
     return image;
+  }
+
+  /// Disposes images of [dropped] layers that this document made and that
+  /// are no longer in its layers or history.
+  void _freeLayers(Iterable<Layer> dropped) {
+    if (!freeDroppedImages) return;
+    final live = <ui.Image>{
+      for (final l in _layers) l.image,
+      for (final s in _undo) ...s.layers.map((l) => l.image),
+      for (final s in _redo) ...s.layers.map((l) => l.image),
+    };
+    for (final l in dropped) {
+      final image = l.image;
+      if (!live.contains(image) && _owned.remove(image)) image.dispose();
+    }
   }
 
   ui.Image _blankImage() => _render((_) {});
@@ -277,7 +313,8 @@ class DrawingDocument extends ChangeNotifier {
   Future<Uint8List?> _compositeRgba() async {
     final composite = _render((c) => _drawComposite(c, paper: true));
     final data = await composite.toByteData(format: ui.ImageByteFormat.rawRgba);
-    composite.dispose();
+    // A replay document may have been disposed meanwhile (and freed it).
+    if (!freeDroppedImages || _owned.remove(composite)) composite.dispose();
     return data?.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
   }
 
@@ -337,8 +374,12 @@ class DrawingDocument extends ChangeNotifier {
 
   void _pushUndo() {
     _undo.add(_Snapshot(List<Layer>.of(_layers), _active));
-    if (_undo.length > maxHistory) _undo.removeAt(0);
+    final dropped = <Layer>[
+      if (_undo.length > maxHistory) ..._undo.removeAt(0).layers,
+      for (final s in _redo) ...s.layers,
+    ];
     _redo.clear();
+    _freeLayers(dropped);
   }
 
   void _restore(_Snapshot s) {
@@ -785,6 +826,11 @@ class DrawingDocument extends ChangeNotifier {
   /// time-lapse; the time-lapse then starts from this picture.
   void loadLayers(int width, int height, List<LoadedLayer> layers, {int? activeIndex}) {
     cancelStroke();
+    final dropped = <Layer>[
+      ..._layers,
+      for (final s in _undo) ...s.layers,
+      for (final s in _redo) ...s.layers,
+    ];
     _width = width;
     _height = height;
     _nextId = 1;
@@ -812,6 +858,7 @@ class DrawingDocument extends ChangeNotifier {
     for (var i = 0; i < layers.length && i < _layers.length; i++) {
       if (layers[i].hiddenInTimelapse) _hiddenInTimelapse.add(_layers[i].id);
     }
+    _freeLayers(dropped);
     _record(LayerOpEvent(LayerOp.load, args: <num>[width, height, activeIndex ?? -1], layers: layers, at: _now()));
     notifyListeners();
   }
