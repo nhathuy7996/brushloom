@@ -215,3 +215,11 @@ def test_delete_account_no_second_free_credits(env):
     assert c.get("/v1/me", headers={"Authorization": f"Bearer {tok}"}).status_code == 401
     _, user = login(c)
     assert user["credits"] == 0
+
+
+def test_public_pages(env):
+    client = env[0]
+    for path, needle in (("/privacy", "Privacy Policy"), ("/support", "Support"), ("/", "Support")):
+        r = client.get(path)
+        assert r.status_code == 200 and "text/html" in r.headers["content-type"]
+        assert needle in r.text

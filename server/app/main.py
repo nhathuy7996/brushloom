@@ -22,7 +22,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, UploadFile
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, HTMLResponse
 from PIL import Image
 from pydantic import BaseModel
 
@@ -75,6 +75,17 @@ def create_app(s: Settings, apple: SignInWithApple | None = None, runner_factory
     @app.get("/healthz")
     def healthz():
         return {"ok": True}
+
+    pages = Path(__file__).parent / "pages"
+
+    @app.get("/privacy", response_class=HTMLResponse)
+    def privacy():
+        return HTMLResponse((pages / "privacy.html").read_text(encoding="utf-8"))
+
+    @app.get("/support", response_class=HTMLResponse)
+    @app.get("/", response_class=HTMLResponse)
+    def support():
+        return HTMLResponse((pages / "support.html").read_text(encoding="utf-8"))
 
     @app.post("/v1/auth/apple")
     def auth_apple(body: AppleLogin):

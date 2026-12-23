@@ -14,6 +14,6 @@ rm -rf "$tmp/app/__pycache__"
 cp tool/ai_proto/proto.py tool/ai_proto/rig.py "$tmp/pipeline/"
 ssh "$HOST" "mkdir -p $DIR/data && test -f $DIR/.env || { echo 'missing $DIR/.env'; exit 1; }"
 tar -C "$tmp" -czf - . | ssh "$HOST" "tar -C $DIR -xzf - && chown -R 10001 $DIR/data"
-ssh "$HOST" "cd $DIR && docker compose up -d --build && sleep 3 && curl -fsS http://127.0.0.1:8097/healthz"
+ssh "$HOST" "cd $DIR && docker compose up -d --build && for i in $(seq 20); do curl -fsS http://127.0.0.1:8097/healthz && exit 0; sleep 1; done; exit 1"
 echo
 echo "deployed"
